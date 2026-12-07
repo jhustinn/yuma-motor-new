@@ -1,59 +1,106 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# YumaMotor — Sistem Manajemen Bengkel & POS (Laravel 12 + Inertia Vue 3 + PostgreSQL)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi manajemen bengkel motor, Point of Sale (POS), Service Order, Inventori, Purchase Order, Retur & Garansi, Keuangan/Cashflow, Anggaran, Laporan, dan AI Analytics yang dimigrasi dari CodeIgniter 3 + MySQL ke **Laravel 12 + Inertia.js + Vue 3 + Tailwind CSS + PostgreSQL** dengan tema **`spotv3`** (Light & Dark Mode).
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Tech Stack
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Backend:** PHP `^8.2`, Laravel `^12.0`, Laravel Sanctum `^4.0`, Tightenco Ziggy `^2.0`
+- **Frontend:** Inertia.js (`@inertiajs/vue3`), Vue 3, Tailwind CSS (`darkMode: 'class'`), Vite
+- **Database:** PostgreSQL (`yuma_motor`)
+- **UI Theme:** `spotv3` (`#0f172a` dark slate sidebar, `#435ebe` primary accent, collapsible sidebar, table-only scrolling, reusable `SelectInput.vue`)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Prasyarat
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+- PHP `>= 8.2` dengan ekstensi `pdo_pgsql`, `pgsql` (dan `pdo_mysql` jika menjalankan migrasi data dari MySQL lama)
+- Composer
+- Node.js `>= 18` & NPM
+- PostgreSQL `>= 14`
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-## Laravel Sponsors
+## Instalasi & Setup
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+1. **Clone repositori**
+   ```bash
+   git clone https://github.com/jhustinn/yuma-motor-new.git
+   cd yuma-motor-new
+   ```
 
-### Premium Partners
+2. **Install dependensi PHP & JavaScript**
+   ```bash
+   composer install
+   npm install
+   ```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+3. **Konfigurasi Environment**
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+   Sesuaikan koneksi PostgreSQL di `.env`:
+   ```env
+   DB_CONNECTION=pgsql
+   DB_HOST=127.0.0.1
+   DB_PORT=5432
+   DB_DATABASE=yuma_motor
+   DB_USERNAME=postgres
+   DB_PASSWORD=
+   ```
 
-## Contributing
+4. **Jalankan Migrasi Database**
+   ```bash
+   php artisan migrate --force
+   ```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+5. **Build Asset & Jalankan Server**
+   ```bash
+   npm run build
+   php artisan serve --host=127.0.0.1 --port=8090
+   ```
+   Akses aplikasi melalui `http://127.0.0.1:8090`.
 
-## Code of Conduct
+   Untuk mode development (hot reload):
+   ```bash
+   npm run dev
+   ```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+---
 
-## Security Vulnerabilities
+## Migrasi Data dari Legacy CodeIgniter 3 (MySQL)
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Jika Anda memigrasikan data dari database MySQL legacy (`bengkel_finance`), jalankan command Artisan berikut:
 
-## License
+```bash
+php artisan yuma:migrate-mysql --truncate
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Detail lengkap mengenai schema PostgreSQL, konversi data, dan upgrade otomatis hash Bcrypt `$2a$` ke `$2y$` tersedia di [docs/DATABASE_MIGRATION.md](docs/DATABASE_MIGRATION.md).
+
+---
+
+## Modul Utama
+
+| Modul | Route Utama | Keterangan |
+| :--- | :--- | :--- |
+| **Dashboard** | `/dashboard` | KPI, perbandingan periode, grafik tren penjualan & kategori, aging piutang, stok menipis |
+| **POS & Transaksi** | `/transactions`, `/transactions/pos` | Kasir POS dual-pricing (Ecer & Bengkel), riwayat gabungan POS + Service Order |
+| **Service Order** | `/service-orders` | Work Order bengkel, status pengerjaan, estimasi & pembayaran |
+| **Master Data** | `/items`, `/services`, `/customers`, `/categories`, `/brands`, `/suppliers` | Barang (Fast/Medium/Slow moving & margin), Jasa, Pelanggan, Kategori, Brand, Supplier |
+| **Inventori** | `/inventory`, `/inventory/movements`, `/inventory/operation` | Ringkasan stok, mutasi stok, stok masuk/keluar/opname |
+| **Purchase Order** | `/purchase-orders`, `/purchase-orders/reorder-alerts` | Pemesanan supplier, progress penerimaan, reorder alert |
+| **Retur & Garansi** | `/returns`, `/returns/warranties` | Retur penjualan/pembelian & klaim garansi |
+| **Keuangan & Piutang** | `/cashflow`, `/receivables`, `/budgets` | Arus kas (POS Tunai/QRIS/Transfer), Bayar Gaji, Transfer Laba, Piutang & Anggaran |
+| **Laporan & Export** | `/reports`, `/export` | Hub laporan, export/import CSV, export JSON, backup penuh (Admin) |
+| **AI Analytics** | `/ai-analytics` | Analitik & prediksi berbasis data transaksi |
+| **Pengaturan (Admin)** | `/users`, `/settings/system`, `/settings/credit`, `/activity-logs` | Manajemen user, konfigurasi sistem, limit kredit, log aktivitas |
+
+---
+
+## Dokumentasi Lanjutan
+
+- [Arsitektur & Standar UI/UX (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md)
+- [Schema & Migrasi Database (`docs/DATABASE_MIGRATION.md`)](docs/DATABASE_MIGRATION.md)
