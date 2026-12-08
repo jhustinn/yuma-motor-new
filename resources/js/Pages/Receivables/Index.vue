@@ -1,6 +1,9 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import DatePicker from '@/Components/DatePicker.vue';
+import Pagination from '@/Components/Pagination.vue';
 import SelectInput from '@/Components/SelectInput.vue';
+import { formatDate } from '@/utils/dateFormat';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 
@@ -12,6 +15,7 @@ const props = defineProps({
 
 const search = ref(props.filters.search || '');
 const status = ref(props.filters.status || '');
+const tableLoading = ref(false);
 let timer = null;
 watch([search, status], () => {
     clearTimeout(timer);
@@ -19,7 +23,15 @@ watch([search, status], () => {
         router.get(
             route('receivables.index'),
             { search: search.value || undefined, status: status.value || undefined },
-            { preserveState: true, replace: true }
+            {
+                only: ['receivables', 'filters'],
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                showProgress: false,
+                onStart: () => (tableLoading.value = true),
+                onFinish: () => (tableLoading.value = false),
+            }
         );
     }, 250);
 });
@@ -50,6 +62,13 @@ const submit = () => {
 
 const formatRp = (val) =>
     new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(val || 0));
+
+const sendWaReminder = (p) => {
+    const rawPhone = (p.customer?.phone || '').replace(/[^0-9]/g, '');
+    const phone = rawPhone.startsWith('0') ? '62' + rawPhone.slice(1) : rawPhone;
+    const msg = `Halo ${p.customer?.name || 'Pelanggan'},\nPengingat tagihan piutang *Yuma Motor*:\nNo. Invoice: *${p.invoice_number}*\nJatuh Tempo: ${formatDate(p.due_date)}\nSisa Tagihan: *${formatRp(p.remaining_amount)}*\n\nMohon konfirmasinya jika sudah melakukan pembayaran. Terima kasih!`;
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+};
 
 const agingMeta = [
     { key: 'Current', label: 'Current (0-30)', cls: 'text-emerald-600' },
@@ -107,8 +126,12 @@ const agingMeta = [
                 </div>
             </div>
 
-            <div class="flex-1 min-h-0 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-auto">
-                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-800 text-sm">
+            <div class="flex-1 min-h-0 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col overflow-hidden">
+                <div v-if="tableLoading" class="h-0.5 w-full bg-indigo-100 dark:bg-gray-800 overflow-hidden shrink-0">
+                    <div class="h-full w-1/3 bg-[#435ebe] animate-pulse rounded-full" />
+                </div>
+                <div class="flex-1 min-h-0 overflow-auto" :class="{ 'opacity-60 transition-opacity': tableLoading }">
+                    <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-800 text-sm">
                     <thead class="sticky top-0 z-10 bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 uppercase text-xs shadow-sm">
                         <tr>
                             <th class="px-4 py-3 text-left">Invoice / Pelanggan</th>
@@ -126,7 +149,7 @@ const agingMeta = [
                                 <div class="font-semibold">{{ p.invoice_number }}</div>
                                 <div class="text-xs text-gray-500">{{ p.customer?.name }}</div>
                             </td>
-                            <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ p.due_date }}</td>
+                            <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ formatDate(p.due_date) }}</td>
                             <td class="px-4 py-3 text-right">{{ formatRp(p.total_amount) }}</td>
                             <td class="px-4 py-3 text-right text-emerald-600">{{ formatRp(p.paid_amount) }}</td>
                             <td class="px-4 py-3 text-right font-semibold text-rose-600">{{ formatRp(p.remaining_amount) }}</td>
@@ -138,7 +161,7 @@ const agingMeta = [
                                     {{ p.status }}
                                 </span>
                             </td>
-                            <td class="px-4 py-3 text-center">
+                            <td class="px-4 py-3 text-center whitespace-nowrap space-x-1.5">
                                 <button
                                     v-if="p.status !== 'lunas'"
                                     type="button"
@@ -147,10 +170,25 @@ const agingMeta = [
                                 >
                                     Bayar
                                 </button>
+                                <button
+                                    v-if="p.status !== 'lunas'"
+                                    type="button"
+                                    class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs"
+                                    @click="sendWaReminder(p)"
+                                >
+                                    WA Tagih
+                                </button>
                             </td>
                         </tr>
                     </tbody>
                 </table>
+                </div>
+
+                <Pagination
+                    :pagination="receivables"
+                    :only="['receivables', 'filters']"
+                    @loading="(val) => (tableLoading = val)"
+                />
             </div>
         </div>
 
@@ -161,7 +199,7 @@ const agingMeta = [
                 <form @submit.prevent="submit" class="space-y-4">
                     <div>
                         <label class="block text-xs font-medium text-gray-500 mb-1">Tanggal Bayar</label>
-                        <input v-model="form.payment_date" type="date" required class="w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm" />
+                        <DatePicker v-model="form.payment_date" :clearable="false" />
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-gray-500 mb-1">Jumlah Bayar</label>

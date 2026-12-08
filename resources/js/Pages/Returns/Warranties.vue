@@ -1,5 +1,6 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { formatDateRange } from '@/utils/dateFormat';
 import { Head } from '@inertiajs/vue3';
 
 defineProps({ warranties: Object });
@@ -28,7 +29,7 @@ defineProps({ warranties: Object });
                             <div>{{ w.customer_name }}</div>
                             <div class="text-xs text-gray-500">{{ w.vehicle_plate }}</div>
                         </td>
-                        <td class="px-4 py-3 text-xs">{{ w.start_date }} s/d {{ w.end_date }}</td>
+                        <td class="px-4 py-3 text-xs">{{ formatDateRange(w.start_date, w.end_date) }}</td>
                         <td class="px-4 py-3 text-center">
                             <span class="px-2 py-0.5 rounded-full text-xs font-semibold uppercase bg-emerald-100 text-emerald-700">{{ w.status }}</span>
                         </td>

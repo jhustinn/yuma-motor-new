@@ -1,5 +1,6 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import Pagination from '@/Components/Pagination.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 
@@ -10,11 +11,24 @@ const props = defineProps({
 });
 
 const search = ref(props.filters.search || '');
+const tableLoading = ref(false);
 let timer = null;
 watch(search, (val) => {
     clearTimeout(timer);
     timer = setTimeout(() => {
-        router.get(route('services.index'), { search: val || undefined }, { preserveState: true, replace: true });
+        router.get(
+            route('services.index'),
+            { search: val || undefined },
+            {
+                only: ['services', 'filters'],
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                showProgress: false,
+                onStart: () => (tableLoading.value = true),
+                onFinish: () => (tableLoading.value = false),
+            }
+        );
     }, 250);
 });
 
@@ -100,9 +114,13 @@ const formatRp = (val) =>
                 </button>
             </div>
 
-            <!-- Table -->
-            <div class="flex-1 min-h-0 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-auto">
-                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-800 text-sm">
+            <!-- Table Card (Table-Only Scroll + Partial Pagination) -->
+            <div class="flex-1 min-h-0 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col overflow-hidden">
+                <div v-if="tableLoading" class="h-0.5 w-full bg-indigo-100 dark:bg-gray-800 overflow-hidden shrink-0">
+                    <div class="h-full w-1/3 bg-[#435ebe] animate-pulse rounded-full" />
+                </div>
+                <div class="flex-1 min-h-0 overflow-auto" :class="{ 'opacity-60 transition-opacity': tableLoading }">
+                    <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-800 text-sm">
                     <thead class="sticky top-0 z-10 bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 uppercase text-xs shadow-sm">
                         <tr>
                             <th class="px-4 py-3 text-left">Kode</th>
@@ -142,16 +160,12 @@ const formatRp = (val) =>
                         </tr>
                     </tbody>
                 </table>
-            </div>
+                </div>
 
-            <div v-if="services.links?.length > 3" class="shrink-0 flex justify-end gap-1 pt-1">
-                <Link
-                    v-for="(link, idx) in services.links"
-                    :key="idx"
-                    :href="link.url || '#'"
-                    v-html="link.label"
-                    class="px-3 py-1.5 rounded-lg text-xs border border-gray-200 dark:border-gray-700"
-                    :class="[link.active ? 'bg-[#435ebe] border-[#435ebe] text-white font-semibold' : 'bg-white dark:bg-gray-900', !link.url && 'opacity-40 pointer-events-none']"
+                <Pagination
+                    :pagination="services"
+                    :only="['services', 'filters']"
+                    @loading="(val) => (tableLoading = val)"
                 />
             </div>
         </div>

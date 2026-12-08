@@ -56,6 +56,8 @@ const menus = computed(() => {
                 { id: 'pos', name: 'POS Penjualan', url: '/pos' },
                 { id: 'transactions', name: 'Riwayat Transaksi', url: '/transactions' },
                 { id: 'service-orders', name: 'Service Order', url: '/service-orders' },
+                { id: 'cashier-shifts', name: 'Shift Kasir', url: '/cashier-shifts' },
+                { id: 'mechanics', name: 'Mekanik & Komisi', url: '/mechanics' },
             ],
         },
         {
@@ -105,8 +107,21 @@ const menus = computed(() => {
             children: [
                 { id: 'customers', name: 'Customer', url: '/customers' },
                 { id: 'receivables', name: 'Piutang', url: '/receivables' },
+                { id: 'payables', name: 'Utang Supplier', url: '/payables' },
                 { id: 'cashflow', name: 'Cashflow', url: '/cashflow' },
                 { id: 'budgets', name: 'Budget', url: '/budgets' },
+            ],
+        },
+        {
+            id: 'akuntansi',
+            type: 'group',
+            name: 'Akuntansi (COA)',
+            icon: 'chart',
+            children: [
+                { id: 'accounting-coa', name: 'Chart of Accounts', url: '/accounting/coa' },
+                { id: 'accounting-journals', name: 'Jurnal Umum', url: '/accounting/journals' },
+                { id: 'accounting-ledger', name: 'Buku Besar', url: '/accounting/ledger' },
+                { id: 'accounting-reports', name: 'Laba Rugi & Neraca', url: '/accounting/reports' },
             ],
         },
         {
@@ -146,6 +161,7 @@ const menus = computed(() => {
                 { id: 'brands', name: 'Brand/Merk', url: '/brands' },
                 { id: 'suppliers', name: 'Supplier', url: '/suppliers' },
                 { id: 'settings-credit', name: 'Pengaturan Kredit', url: '/settings/credit' },
+                { id: 'api-tokens', name: 'API & Token Mobile', url: '/settings/api-tokens' },
                 { id: 'users', name: 'Pengguna', url: '/users' },
                 { id: 'activity-logs', name: 'Log Aktivitas', url: '/activity-logs' },
             ],

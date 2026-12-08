@@ -1,6 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SelectInput from '@/Components/SelectInput.vue';
+import { formatDateTime } from '@/utils/dateFormat';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 
@@ -17,7 +18,11 @@ let timer = null;
 watch(search, (val) => {
     clearTimeout(timer);
     timer = setTimeout(() => {
-        router.get(route('inventory.index'), { search: val || undefined }, { preserveState: true, replace: true });
+        router.get(
+            route('inventory.index'),
+            { search: val || undefined },
+            { only: ['items', 'filters'], preserveState: true, preserveScroll: true, replace: true, showProgress: false }
+        );
     }, 250);
 });
 
@@ -135,7 +140,7 @@ const submit = () => {
                             <div>
                                 <div class="font-semibold">{{ m.item?.name }}</div>
                                 <div class="text-gray-500">{{ m.notes || m.reference_type || '-' }}</div>
-                                <div class="text-gray-400">{{ m.created_at }}</div>
+                                <div class="text-gray-400">{{ formatDateTime(m.created_at) }}</div>
                             </div>
                             <div class="text-right whitespace-nowrap">
                                 <span

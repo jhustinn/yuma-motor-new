@@ -1,5 +1,6 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import DatePicker from '@/Components/DatePicker.vue';
 import SelectInput from '@/Components/SelectInput.vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
@@ -144,9 +145,8 @@ const submitImportServices = () => {
                                 <h5 class="font-semibold text-sm">Transaksi</h5>
                                 <p class="text-xs text-gray-500">Export data transaksi penjualan</p>
                             </div>
-                            <div class="grid grid-cols-2 gap-1.5">
-                                <input v-model="trxFrom" type="date" class="rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-xs" />
-                                <input v-model="trxTo" type="date" class="rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-xs" />
+                            <div>
+                                <DatePicker range v-model:from="trxFrom" v-model:to="trxTo" placeholder="Semua tanggal" />
                             </div>
                             <a
                                 :href="route('export.transactions-json', { date_from: trxFrom || undefined, date_to: trxTo || undefined })"
@@ -162,9 +162,8 @@ const submitImportServices = () => {
                                 <h5 class="font-semibold text-sm">Service Order</h5>
                                 <p class="text-xs text-gray-500">Export data service order</p>
                             </div>
-                            <div class="grid grid-cols-2 gap-1.5">
-                                <input v-model="soFrom" type="date" class="rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-xs" />
-                                <input v-model="soTo" type="date" class="rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-xs" />
+                            <div>
+                                <DatePicker range v-model:from="soFrom" v-model:to="soTo" placeholder="Semua tanggal" />
                             </div>
                             <a
                                 :href="route('export.service-orders-json', { date_from: soFrom || undefined, date_to: soTo || undefined })"

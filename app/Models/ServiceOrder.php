@@ -17,6 +17,7 @@ class ServiceOrder extends Model
         'customer_type',
         'vehicle_plate',
         'vehicle_type',
+        'odometer_km',
         'keluhan',
         'subtotal_services',
         'subtotal_parts',
@@ -31,9 +32,11 @@ class ServiceOrder extends Model
         'payment_status',
         'down_payment',
         'due_date',
+        'next_service_date',
         'status',
         'order_data',
         'user_id',
+        'mechanic_id',
     ];
 
     protected function casts(): array
@@ -57,6 +60,11 @@ class ServiceOrder extends Model
     public function items(): HasMany
     {
         return $this->hasMany(ServiceOrderItem::class);
+    }
+
+    public function mechanic(): BelongsTo
+    {
+        return $this->belongsTo(Mechanic::class);
     }
 
     public function customer(): BelongsTo

@@ -150,7 +150,8 @@ class ReturnController extends Controller
     {
         $warranties = DB::table('warranties')
             ->orderByDesc('start_date')
-            ->paginate(20);
+            ->paginate(20)
+            ->withQueryString();
 
         return Inertia::render('Returns/Warranties', [
             'warranties' => $warranties,
@@ -164,7 +165,8 @@ class ReturnController extends Controller
             ->where('stock_movements.reference_type', 'return')
             ->orderByDesc('stock_movements.created_at')
             ->select('stock_movements.*', 'items.code as item_code', 'items.name as item_name', 'items.unit')
-            ->paginate(20);
+            ->paginate(20)
+            ->withQueryString();
 
         return Inertia::render('Returns/Movements', [
             'movements' => $movements,

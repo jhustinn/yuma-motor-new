@@ -1,6 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SelectInput from '@/Components/SelectInput.vue';
+import { formatDateTime } from '@/utils/dateFormat';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
@@ -83,7 +84,7 @@ const remove = (u) => confirm(`Hapus pengguna "${u.username}"?`) && router.delet
                                     {{ u.is_active ? 'Aktif' : 'Nonaktif' }}
                                 </button>
                             </td>
-                            <td class="px-4 py-3 text-xs text-gray-500">{{ u.last_login || '-' }}</td>
+                            <td class="px-4 py-3 text-xs text-gray-500 whitespace-nowrap">{{ formatDateTime(u.last_login) }}</td>
                             <td class="px-4 py-3 text-right space-x-2">
                                 <button type="button" class="text-[#435ebe] hover:underline font-medium" @click="openEdit(u)">Edit</button>
                                 <button type="button" class="text-rose-600 hover:underline font-medium" @click="remove(u)">Hapus</button>

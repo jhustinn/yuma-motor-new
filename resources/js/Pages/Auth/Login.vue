@@ -5,6 +5,7 @@ import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { Head, useForm } from '@inertiajs/vue3';
+import { onMounted } from 'vue';
 
 defineProps({
     status: {
@@ -12,14 +13,31 @@ defineProps({
     },
 });
 
+const REMEMBER_USERNAME_KEY = 'yumamotor_remember_username';
+
 const form = useForm({
     username: '',
     password: '',
     remember: false,
 });
 
+onMounted(() => {
+    const savedUsername = localStorage.getItem(REMEMBER_USERNAME_KEY);
+    if (savedUsername) {
+        form.username = savedUsername;
+        form.remember = true;
+    }
+});
+
 const submit = () => {
     form.post(route('login'), {
+        onSuccess: () => {
+            if (form.remember && form.username) {
+                localStorage.setItem(REMEMBER_USERNAME_KEY, form.username);
+            } else {
+                localStorage.removeItem(REMEMBER_USERNAME_KEY);
+            }
+        },
         onFinish: () => form.reset('password'),
     });
 };
@@ -68,7 +86,7 @@ const submit = () => {
             </div>
 
             <div class="flex items-center justify-between">
-                <label class="flex items-center">
+                <label class="flex items-center cursor-pointer select-none">
                     <Checkbox name="remember" v-model:checked="form.remember" />
                     <span class="ms-2 text-sm text-gray-600 dark:text-gray-400">Ingat saya</span>
                 </label>

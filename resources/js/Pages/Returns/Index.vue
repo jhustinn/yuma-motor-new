@@ -1,6 +1,8 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import DatePicker from '@/Components/DatePicker.vue';
 import SelectInput from '@/Components/SelectInput.vue';
+import { formatDateTime } from '@/utils/dateFormat';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
@@ -24,7 +26,7 @@ const applyFilters = () => {
             date_from: dateFrom.value || undefined,
             date_to: dateTo.value || undefined,
         },
-        { preserveState: true, replace: true }
+        { only: ['returns', 'filters'], preserveState: true, preserveScroll: true, replace: true, showProgress: false }
     );
 };
 
@@ -96,13 +98,9 @@ const formatRp = (val) =>
                             ]"
                         />
                     </div>
-                    <div>
-                        <label class="block text-xs font-medium text-gray-500 mb-1">Dari Tanggal</label>
-                        <input v-model="dateFrom" type="date" class="rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm" />
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-gray-500 mb-1">Sampai Tanggal</label>
-                        <input v-model="dateTo" type="date" class="rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm" />
+                    <div class="w-60">
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Rentang Tanggal</label>
+                        <DatePicker range v-model:from="dateFrom" v-model:to="dateTo" />
                     </div>
                     <button type="submit" class="px-4 py-2 rounded-lg bg-[#435ebe] hover:bg-[#384ea3] text-white text-sm font-medium">Filter</button>
                 </form>
@@ -141,7 +139,7 @@ const formatRp = (val) =>
                                 <div class="text-xs text-gray-500">{{ w.customer_name }} • {{ w.vehicle_plate }}</div>
                             </div>
                             <div class="text-right text-xs">
-                                <div class="font-medium">s/d {{ w.end_date }}</div>
+                                <div class="font-medium">s/d {{ formatDateTime(w.end_date) }}</div>
                                 <span class="uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">{{ w.status }}</span>
                             </div>
                         </div>

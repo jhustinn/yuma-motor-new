@@ -104,7 +104,7 @@ class InventoryController extends Controller
 
         return Inertia::render('Inventory/Movements', [
             'movements' => $movements,
-            'items' => Item::orderBy('name')->get(['id', 'code', 'name']),
+            'items' => fn () => Item::orderBy('name')->get(['id', 'code', 'name']),
             'filters' => [
                 'movement_type' => $movementType,
                 'item_id' => $itemId ?: '',

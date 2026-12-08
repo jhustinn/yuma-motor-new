@@ -1,16 +1,24 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import DatePicker from '@/Components/DatePicker.vue';
 import SelectInput from '@/Components/SelectInput.vue';
+import { formatDate } from '@/utils/dateFormat';
 import { Head, Link, useForm } from '@inertiajs/vue3';
+import axios from 'axios';
 import { computed, ref } from 'vue';
 
 const props = defineProps({
     items: Array,
     services: Array,
     customers: Array,
+    mechanics: Array,
 });
 
 const search = ref('');
+const plateHistory = ref([]);
+const loadingHistory = ref(false);
+const historyChecked = ref(false);
+
 const form = useForm({
     customer_id: '',
     customer_name: '',
@@ -18,6 +26,9 @@ const form = useForm({
     customer_type: 'biasa',
     vehicle_plate: '',
     vehicle_type: '',
+    odometer_km: '',
+    mechanic_id: '',
+    next_service_date: new Date(Date.now() + 60 * 86400000).toISOString().slice(0, 10),
     keluhan: '',
     discount_type: 'none',
     discount_value: 0,
@@ -28,6 +39,25 @@ const form = useForm({
     due_date: '',
     items: [],
 });
+
+const mechanicOptions = computed(() => [
+    { value: '', label: '-- Pilih Mekanik (Opsional) --' },
+    ...(props.mechanics || []).map((m) => ({ value: m.id, label: m.specialty ? `${m.name} (${m.specialty})` : m.name })),
+]);
+
+const checkPlateHistory = async () => {
+    if (!form.vehicle_plate.trim()) return;
+    loadingHistory.value = true;
+    historyChecked.value = true;
+    try {
+        const res = await axios.get(route('service-orders.vehicle-history'), { params: { plate: form.vehicle_plate } });
+        plateHistory.value = res.data || [];
+    } catch {
+        plateHistory.value = [];
+    } finally {
+        loadingHistory.value = false;
+    }
+};
 
 const onSelectCustomer = () => {
     const cust = props.customers.find((c) => c.id === Number(form.customer_id));
@@ -127,11 +157,45 @@ const formatRp = (val) =>
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-700">Plat Nomor</label>
-                        <input v-model="form.vehicle_plate" type="text" required placeholder="B 1234 XYZ" class="mt-1 w-full rounded-lg border-slate-300 text-sm uppercase" />
+                        <div class="mt-1 flex gap-1.5">
+                            <input v-model="form.vehicle_plate" type="text" required placeholder="B 1234 XYZ" class="w-full rounded-lg border-slate-300 text-sm uppercase" />
+                            <button
+                                type="button"
+                                class="px-2.5 py-1.5 rounded-lg bg-[#435ebe] hover:bg-[#364fa8] text-white text-xs font-semibold shrink-0"
+                                @click="checkPlateHistory"
+                            >
+                                {{ loadingHistory ? '...' : 'Riwayat' }}
+                            </button>
+                        </div>
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-700">Tipe Motor</label>
                         <input v-model="form.vehicle_type" type="text" placeholder="Vario 160 / NMAX" class="mt-1 w-full rounded-lg border-slate-300 text-sm" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700">Odometer (KM)</label>
+                        <input v-model.number="form.odometer_km" type="number" min="0" placeholder="Contoh: 18500" class="mt-1 w-full rounded-lg border-slate-300 text-sm" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Mekanik Penanggung Jawab</label>
+                        <SelectInput v-model="form.mechanic_id" :options="mechanicOptions" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Jadwal Servis Berikutnya</label>
+                        <DatePicker v-model="form.next_service_date" />
+                    </div>
+                    <div class="sm:col-span-2" v-if="historyChecked">
+                        <div class="p-3 rounded-lg bg-indigo-50 border border-indigo-200 text-xs space-y-1.5">
+                            <div class="font-bold text-[#435ebe]">Riwayat Servis Plat {{ form.vehicle_plate.toUpperCase() }} ({{ plateHistory.length }})</div>
+                            <div v-if="plateHistory.length === 0" class="text-slate-500">Belum ada riwayat servis sebelumnya untuk plat ini.</div>
+                            <div v-for="h in plateHistory.slice(0, 3)" :key="h.id" class="border-t border-indigo-100 pt-1.5">
+                                <div class="flex justify-between font-semibold">
+                                    <span>{{ h.wo_number }} • {{ formatDate(h.order_date) }}</span>
+                                    <span>{{ h.odometer_km ? `${Number(h.odometer_km).toLocaleString('id-ID')} km` : '-' }}</span>
+                                </div>
+                                <div class="text-slate-600">{{ h.keluhan || '-' }} ({{ (h.items || []).map((x) => x.item_name).join(', ') }})</div>
+                            </div>
+                        </div>
                     </div>
                     <div class="sm:col-span-2">
                         <label class="block text-xs font-medium text-slate-700">Keluhan / Catatan Servis</label>
@@ -232,8 +296,8 @@ const formatRp = (val) =>
                                 <input v-model.number="form.down_payment" type="number" min="0" class="mt-1 w-full rounded-lg border-slate-300 text-sm" />
                             </div>
                             <div>
-                                <label class="block text-xs font-medium text-slate-700">Jatuh Tempo</label>
-                                <input v-model="form.due_date" type="date" class="mt-1 w-full rounded-lg border-slate-300 text-sm" />
+                                <label class="block text-xs font-medium text-slate-700 mb-1">Jatuh Tempo</label>
+                                <DatePicker v-model="form.due_date" :clearable="false" />
                             </div>
                         </template>
                     </div>

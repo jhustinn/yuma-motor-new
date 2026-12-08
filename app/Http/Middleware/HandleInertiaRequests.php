@@ -35,9 +35,13 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'app' => [
-                'company_name' => fn () => \Illuminate\Support\Facades\DB::table('system_settings')
-                    ->where('setting_key', 'company_name')
-                    ->value('setting_value') ?? 'YumaMotor',
+                'company_name' => fn () => \Illuminate\Support\Facades\Cache::remember(
+                    'yuma_company_name',
+                    300,
+                    fn () => \Illuminate\Support\Facades\DB::table('system_settings')
+                        ->where('setting_key', 'company_name')
+                        ->value('setting_value') ?? 'YumaMotor'
+                ),
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

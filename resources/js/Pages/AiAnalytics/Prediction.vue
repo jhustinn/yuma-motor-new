@@ -1,5 +1,6 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { formatDate } from '@/utils/dateFormat';
 import { Head } from '@inertiajs/vue3';
 
 defineProps({
@@ -30,7 +31,7 @@ const formatRp = (val) => new Intl.NumberFormat('id-ID', { style: 'currency', cu
                 <div class="px-5 py-4 border-b border-gray-200 dark:border-gray-800 font-semibold text-sm">Histori Penjualan Harian</div>
                 <div class="divide-y divide-gray-100 dark:divide-gray-800 max-h-96 overflow-y-auto">
                     <div v-for="d in dailyHistory" :key="d.date" class="px-5 py-2.5 flex justify-between text-sm">
-                        <span>{{ d.date }}</span>
+                        <span>{{ formatDate(d.date) }}</span>
                         <span class="font-semibold">{{ formatRp(d.total) }}</span>
                     </div>
                 </div>

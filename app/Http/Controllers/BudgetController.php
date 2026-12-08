@@ -93,7 +93,7 @@ class BudgetController extends Controller
             'description' => ['required', 'string', 'max:255'],
         ]);
 
-        DB::table('expenses')->insert([
+        $expenseId = DB::table('expenses')->insertGetId([
             'expense_date' => $validated['expense_date'],
             'category_id' => $validated['category_id'],
             'amount' => $validated['amount'],
@@ -101,6 +101,8 @@ class BudgetController extends Controller
             'user_id' => $request->user()?->id,
             'created_at' => now(),
         ]);
+
+        app(\App\Services\AccountingService::class)->recordExpense($expenseId);
 
         return back()->with('success', 'Pengeluaran berhasil dicatat.');
     }

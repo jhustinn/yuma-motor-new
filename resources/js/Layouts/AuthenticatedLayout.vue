@@ -4,6 +4,8 @@ import { usePage } from '@inertiajs/vue3';
 import Sidebar from '@/Components/Sidebar.vue';
 import UserMenu from '@/Components/UserMenu.vue';
 import Breadcrumb from '@/Components/Breadcrumb.vue';
+import NotificationCenter from '@/Components/NotificationCenter.vue';
+import NotificationToasts from '@/Components/NotificationToasts.vue';
 import { useTheme } from '@/composables/useTheme';
 
 defineProps({
@@ -80,10 +82,16 @@ const toggleSidebar = () => {
                         </svg>
                     </button>
 
+                    <!-- Notification Bell -->
+                    <NotificationCenter />
+
                     <!-- User Menu -->
                     <UserMenu />
                 </div>
             </header>
+
+            <!-- Live Realtime Toast Popups -->
+            <NotificationToasts />
 
             <!-- Page Content -->
             <main class="flex-1 flex flex-col min-h-0 p-3 sm:p-4 md:p-6 overflow-y-auto">

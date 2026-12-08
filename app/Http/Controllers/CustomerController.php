@@ -32,15 +32,13 @@ class CustomerController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $countByType = [
-            'total' => Customer::count(),
-            'biasa' => Customer::where('customer_type', 'biasa')->count(),
-            'bengkel' => Customer::where('customer_type', 'bengkel')->count(),
-        ];
-
         return Inertia::render('Customers/Index', [
             'customers' => $customers,
-            'countByType' => $countByType,
+            'countByType' => fn () => [
+                'total' => Customer::count(),
+                'biasa' => Customer::where('customer_type', 'biasa')->count(),
+                'bengkel' => Customer::where('customer_type', 'bengkel')->count(),
+            ],
             'filters' => [
                 'search' => $search,
                 'customer_type' => $type,

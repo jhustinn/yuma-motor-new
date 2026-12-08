@@ -258,6 +258,19 @@ class TransactionController extends Controller
                 return $trx;
             });
 
+            app(\App\Services\AccountingService::class)->recordPosTransaction($transaction->id);
+
+            app(\App\Services\NotificationService::class)->notify(
+                title: "Transaksi Baru: {$transaction->invoice_number}",
+                message: 'Total Rp ' . number_format((float) $transaction->total, 0, ',', '.') . ($transaction->customer_name ? " • {$transaction->customer_name}" : ''),
+                type: 'success',
+                category: 'transaction',
+                url: "/transactions/{$transaction->id}",
+                referenceType: 'transaction',
+                referenceId: $transaction->id,
+                actorId: $request->user()?->id
+            );
+
             return redirect()->route('transactions.show', $transaction->id)
                 ->with('success', "Transaksi {$transaction->invoice_number} berhasil disimpan.");
         } catch (Throwable $e) {

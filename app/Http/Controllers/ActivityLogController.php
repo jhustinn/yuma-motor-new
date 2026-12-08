@@ -15,6 +15,15 @@ class ActivityLogController extends Controller
         $action = $request->string('action')->toString();
         $search = $request->string('search')->toString();
 
+        $allowedSorts = ['created_at', 'user_name', 'module', 'description'];
+        $sortBy = in_array($request->string('sort_by')->toString(), $allowedSorts, true)
+            ? $request->string('sort_by')->toString()
+            : 'created_at';
+        $sortDir = $request->string('sort_dir')->toString() === 'asc' ? 'asc' : 'desc';
+        $perPage = in_array($request->integer('per_page'), [10, 15, 25, 50, 100], true)
+            ? $request->integer('per_page')
+            : 25;
+
         $logs = DB::table('activity_logs')
             ->when($module !== '', fn ($q) => $q->where('module', $module))
             ->when($action !== '', fn ($q) => $q->where('action', $action))
@@ -24,21 +33,22 @@ class ActivityLogController extends Controller
                         ->orWhere('user_name', 'ilike', "%{$search}%");
                 });
             })
-            ->orderByDesc('created_at')
-            ->paginate(25)
+            ->orderBy($sortBy, $sortDir)
+            ->orderByDesc('id')
+            ->paginate($perPage)
             ->withQueryString();
-
-        $modules = DB::table('activity_logs')->distinct()->orderBy('module')->pluck('module');
-        $actions = DB::table('activity_logs')->distinct()->orderBy('action')->pluck('action');
 
         return Inertia::render('ActivityLogs/Index', [
             'logs' => $logs,
-            'modules' => $modules,
-            'actions' => $actions,
+            'modules' => fn () => DB::table('activity_logs')->distinct()->orderBy('module')->pluck('module'),
+            'actions' => fn () => DB::table('activity_logs')->distinct()->orderBy('action')->pluck('action'),
             'filters' => [
                 'module' => $module,
                 'action' => $action,
                 'search' => $search,
+                'sort_by' => $sortBy,
+                'sort_dir' => $sortDir,
+                'per_page' => $perPage,
             ],
         ]);
     }

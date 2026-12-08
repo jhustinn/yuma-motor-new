@@ -1,5 +1,6 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import DatePicker from '@/Components/DatePicker.vue';
 import SelectInput from '@/Components/SelectInput.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
@@ -417,7 +418,7 @@ const formatRp = (val) =>
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-gray-500 mb-1">Jatuh Tempo</label>
-                            <input v-model="form.due_date" type="date" required class="w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-xs" />
+                            <DatePicker v-model="form.due_date" :clearable="false" />
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-gray-500 mb-1">Uang Muka (DP)</label>

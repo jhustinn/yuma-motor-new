@@ -67,6 +67,9 @@ class ServiceOrderController extends Controller
             'customers' => Customer::where('is_active', true)
                 ->orderBy('name')
                 ->get(['id', 'name', 'phone', 'customer_type', 'vehicle_info']),
+            'mechanics' => \App\Models\Mechanic::where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'specialty']),
         ]);
     }
 
@@ -79,6 +82,9 @@ class ServiceOrderController extends Controller
             'customer_type' => ['required', 'in:biasa,bengkel'],
             'vehicle_plate' => ['required', 'string', 'max:20'],
             'vehicle_type' => ['nullable', 'string', 'max:100'],
+            'odometer_km' => ['nullable', 'integer', 'min:0'],
+            'mechanic_id' => ['nullable', 'exists:mechanics,id'],
+            'next_service_date' => ['nullable', 'date'],
             'keluhan' => ['nullable', 'string'],
             'discount_type' => ['required', 'in:none,rupiah,percent'],
             'discount_value' => ['nullable', 'numeric', 'min:0'],
@@ -164,6 +170,9 @@ class ServiceOrderController extends Controller
                     'customer_type' => $validated['customer_type'],
                     'vehicle_plate' => strtoupper($validated['vehicle_plate']),
                     'vehicle_type' => $validated['vehicle_type'] ?? null,
+                    'odometer_km' => $validated['odometer_km'] ?? null,
+                    'mechanic_id' => $validated['mechanic_id'] ?? null,
+                    'next_service_date' => $validated['next_service_date'] ?? null,
                     'keluhan' => $validated['keluhan'] ?? null,
                     'subtotal_services' => $subtotalServices,
                     'subtotal_parts' => $subtotalParts,
@@ -234,6 +243,21 @@ class ServiceOrderController extends Controller
                 return $order;
             });
 
+            if ($order->status === 'completed') {
+                app(\App\Services\AccountingService::class)->recordServiceOrder($order->id);
+            }
+
+            app(\App\Services\NotificationService::class)->notify(
+                title: "Work Order Baru: {$order->wo_number}",
+                message: "{$order->customer_name} ({$order->vehicle_plate}) • Rp " . number_format((float) $order->total, 0, ',', '.'),
+                type: 'info',
+                category: 'service_order',
+                url: "/service-orders/{$order->id}",
+                referenceType: 'service_order',
+                referenceId: $order->id,
+                actorId: $request->user()?->id
+            );
+
             return redirect()->route('service-orders.show', $order->id)
                 ->with('success', "Service Order {$order->wo_number} berhasil dibuat.");
         } catch (Throwable $e) {
@@ -243,11 +267,35 @@ class ServiceOrderController extends Controller
 
     public function show(ServiceOrder $serviceOrder): Response
     {
-        $serviceOrder->load(['items', 'customer', 'user:id,name']);
+        $serviceOrder->load(['items', 'customer', 'user:id,name', 'mechanic:id,name,specialty']);
+
+        $vehicleHistory = ServiceOrder::with(['items', 'mechanic:id,name'])
+            ->where('vehicle_plate', $serviceOrder->vehicle_plate)
+            ->where('id', '!=', $serviceOrder->id)
+            ->orderByDesc('order_date')
+            ->limit(10)
+            ->get();
 
         return Inertia::render('ServiceOrders/Show', [
             'order' => $serviceOrder,
+            'vehicleHistory' => $vehicleHistory,
         ]);
+    }
+
+    public function vehicleHistory(Request $request)
+    {
+        $plate = strtoupper(trim($request->string('plate')->toString()));
+        if ($plate === '') {
+            return response()->json([]);
+        }
+
+        $history = ServiceOrder::with(['items', 'mechanic:id,name'])
+            ->where('vehicle_plate', 'ilike', $plate)
+            ->orderByDesc('order_date')
+            ->limit(10)
+            ->get();
+
+        return response()->json($history);
     }
 
     public function updateStatus(Request $request, ServiceOrder $serviceOrder): RedirectResponse
@@ -257,6 +305,21 @@ class ServiceOrderController extends Controller
         ]);
 
         $serviceOrder->update(['status' => $validated['status']]);
+
+        if ($validated['status'] === 'completed') {
+            app(\App\Services\AccountingService::class)->recordServiceOrder($serviceOrder->id);
+        }
+
+        app(\App\Services\NotificationService::class)->notify(
+            title: "Status Work Order: {$serviceOrder->wo_number}",
+            message: "{$serviceOrder->customer_name} ({$serviceOrder->vehicle_plate}) diperbarui ke {$validated['status']}.",
+            type: $validated['status'] === 'completed' ? 'success' : ($validated['status'] === 'cancelled' ? 'warning' : 'info'),
+            category: 'service_order',
+            url: "/service-orders/{$serviceOrder->id}",
+            referenceType: 'service_order',
+            referenceId: $serviceOrder->id,
+            actorId: $request->user()?->id
+        );
 
         return back()->with('success', "Status {$serviceOrder->wo_number} diperbarui ke {$validated['status']}.");
     }

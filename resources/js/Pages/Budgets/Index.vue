@@ -1,6 +1,8 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import DatePicker from '@/Components/DatePicker.vue';
 import SelectInput from '@/Components/SelectInput.vue';
+import { formatDate } from '@/utils/dateFormat';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 
@@ -162,7 +164,7 @@ const formatRp = (val) =>
                         <div v-for="e in expenses" :key="e.id" class="px-5 py-3 flex justify-between text-sm">
                             <div>
                                 <div class="font-medium">{{ e.description }}</div>
-                                <div class="text-xs text-gray-500">{{ e.category_name }} • {{ e.expense_date }}</div>
+                                <div class="text-xs text-gray-500">{{ e.category_name }} • {{ formatDate(e.expense_date) }}</div>
                             </div>
                             <div class="font-semibold text-rose-600">{{ formatRp(e.amount) }}</div>
                         </div>
@@ -201,7 +203,7 @@ const formatRp = (val) =>
                 <form @submit.prevent="submitExpense" class="space-y-4">
                     <div>
                         <label class="block text-xs font-medium text-gray-500 mb-1">Tanggal</label>
-                        <input v-model="expenseForm.expense_date" type="date" required class="w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm" />
+                        <DatePicker v-model="expenseForm.expense_date" :clearable="false" />
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-gray-500 mb-1">Kategori</label>

@@ -1,6 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SelectInput from '@/Components/SelectInput.vue';
+import { formatDateTime } from '@/utils/dateFormat';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 
@@ -12,7 +13,11 @@ const props = defineProps({
 
 const posType = ref(props.filters.pos_type || '');
 watch(posType, (val) => {
-    router.get(route('cashflow.index'), { pos_type: val || undefined }, { preserveState: true, replace: true });
+    router.get(
+        route('cashflow.index'),
+        { pos_type: val || undefined },
+        { only: ['transactions', 'filters'], preserveState: true, preserveScroll: true, replace: true, showProgress: false }
+    );
 });
 
 const showModal = ref(false);
@@ -139,7 +144,7 @@ const formatRp = (val) =>
                         <tr v-for="t in transactions" :key="t.id" class="hover:bg-gray-50 dark:hover:bg-gray-800/40">
                             <td class="px-4 py-3">
                                 <div class="font-medium">{{ t.description || '-' }}</div>
-                                <div class="text-xs text-gray-400">{{ t.created_at }} • {{ t.user_name || 'Sistem' }}</div>
+                                <div class="text-xs text-gray-400">{{ formatDateTime(t.created_at) }} • {{ t.user_name || 'Sistem' }}</div>
                             </td>
                             <td class="px-4 py-3 uppercase text-xs font-semibold">{{ t.pos_type }}</td>
                             <td class="px-4 py-3 text-center">

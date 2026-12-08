@@ -42,7 +42,7 @@ class InventoryService
         }
         $item->save();
 
-        return StockMovement::create([
+        $movement = StockMovement::create([
             'item_id' => $item->id,
             'movement_type' => $movementType,
             'quantity' => $movementType === 'adjustment' ? abs($after - $before) : $quantity,
@@ -55,5 +55,21 @@ class InventoryService
             'notes' => $notes,
             'user_id' => $userId,
         ]);
+
+        if (in_array($movementType, ['out', 'adjustment'], true) && $after <= (int) $item->min_stock) {
+            app(NotificationService::class)->notify(
+                title: $after <= 0 ? "Stok Habis: {$item->name}" : "Stok Menipis: {$item->name}",
+                message: "[{$item->code}] Tersisa {$after} {$item->unit} (min. {$item->min_stock} {$item->unit}).",
+                type: $after <= 0 ? 'danger' : 'warning',
+                category: 'stock',
+                url: '/purchase-orders/reorder-alerts',
+                referenceType: 'item',
+                referenceId: $item->id,
+                dedupeKey: "low_stock:{$item->id}:" . now()->toDateString() . ":s{$after}",
+                actorId: $userId
+            );
+        }
+
+        return $movement;
     }
 }

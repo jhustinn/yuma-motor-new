@@ -1,5 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import DatePicker from '@/Components/DatePicker.vue';
+import Pagination from '@/Components/Pagination.vue';
 import SelectInput from '@/Components/SelectInput.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
@@ -14,6 +16,7 @@ const search = ref(props.filters.search || '');
 const customerType = ref(props.filters.customer_type || '');
 const dateFrom = ref(props.filters.date_from || '');
 const dateTo = ref(props.filters.date_to || '');
+const tableLoading = ref(false);
 
 const applyFilters = () => {
     router.get(
@@ -24,7 +27,15 @@ const applyFilters = () => {
             date_from: dateFrom.value || undefined,
             date_to: dateTo.value || undefined,
         },
-        { preserveState: true, replace: true }
+        {
+            only: ['customers', 'countByType', 'filters'],
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+            showProgress: false,
+            onStart: () => (tableLoading.value = true),
+            onFinish: () => (tableLoading.value = false),
+        }
     );
 };
 
@@ -33,7 +44,19 @@ const resetFilters = () => {
     customerType.value = '';
     dateFrom.value = '';
     dateTo.value = '';
-    router.get(route('customers.index'));
+    router.get(
+        route('customers.index'),
+        {},
+        {
+            only: ['customers', 'countByType', 'filters'],
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+            showProgress: false,
+            onStart: () => (tableLoading.value = true),
+            onFinish: () => (tableLoading.value = false),
+        }
+    );
 };
 
 const showModal = ref(false);
@@ -132,13 +155,9 @@ const formatRp = (val) =>
                         <label class="block text-xs font-medium text-gray-500 mb-1">Cari Customer</label>
                         <input v-model="search" type="text" placeholder="Nama, telepon, kendaraan..." class="w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm" />
                     </div>
-                    <div>
-                        <label class="block text-xs font-medium text-gray-500 mb-1">Dari Tanggal</label>
-                        <input v-model="dateFrom" type="date" class="w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm" />
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-gray-500 mb-1">Sampai Tanggal</label>
-                        <input v-model="dateTo" type="date" class="w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 text-sm" />
+                    <div class="lg:col-span-2">
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Rentang Tanggal</label>
+                        <DatePicker range v-model:from="dateFrom" v-model:to="dateTo" />
                     </div>
                     <div class="flex gap-2">
                         <button type="submit" class="px-4 py-2 rounded-lg bg-[#435ebe] hover:bg-[#384ea3] text-white text-sm font-medium">Filter</button>
@@ -147,9 +166,13 @@ const formatRp = (val) =>
                 </form>
             </div>
 
-            <!-- Table -->
-            <div class="flex-1 min-h-0 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-auto">
-                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-800 text-sm">
+            <!-- Table Card (Table-Only Scroll + Partial Pagination) -->
+            <div class="flex-1 min-h-0 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col overflow-hidden">
+                <div v-if="tableLoading" class="h-0.5 w-full bg-indigo-100 dark:bg-gray-800 overflow-hidden shrink-0">
+                    <div class="h-full w-1/3 bg-[#435ebe] animate-pulse rounded-full" />
+                </div>
+                <div class="flex-1 min-h-0 overflow-auto" :class="{ 'opacity-60 transition-opacity': tableLoading }">
+                    <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-800 text-sm">
                     <thead class="sticky top-0 z-10 bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 uppercase text-xs shadow-sm">
                         <tr>
                             <th class="px-4 py-3 text-left">Nama / Telepon</th>
@@ -189,16 +212,12 @@ const formatRp = (val) =>
                         </tr>
                     </tbody>
                 </table>
-            </div>
+                </div>
 
-            <div v-if="customers.links?.length > 3" class="shrink-0 flex justify-end gap-1 pt-1">
-                <Link
-                    v-for="(link, idx) in customers.links"
-                    :key="idx"
-                    :href="link.url || '#'"
-                    v-html="link.label"
-                    class="px-3 py-1.5 rounded-lg text-xs border border-gray-200 dark:border-gray-700"
-                    :class="[link.active ? 'bg-[#435ebe] border-[#435ebe] text-white font-semibold' : 'bg-white dark:bg-gray-900', !link.url && 'opacity-40 pointer-events-none']"
+                <Pagination
+                    :pagination="customers"
+                    :only="['customers', 'countByType', 'filters']"
+                    @loading="(val) => (tableLoading = val)"
                 />
             </div>
         </div>
