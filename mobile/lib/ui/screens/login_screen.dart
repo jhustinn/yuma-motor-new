@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
 import '../../providers/auth_provider.dart';
-import 'main_screen.dart';
+import 'main_screen.dart;
 
-class LoginScreen extends StatefulWidget {
+class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStateMixin {
+class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -68,8 +68,8 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     if (_formKey.currentState!.validate()) {
       HapticFeedback.mediumImpact();
       
-      final authProvider = context.read<AuthProvider>();
-      final success = await authProvider.login(
+      final authNotifier = ref.read(authProvider.notifier);
+      final success = await authNotifier.login(
         _usernameController.text,
         _passwordController.text,
       );
@@ -87,13 +87,14 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
         );
       } else if (mounted) {
         HapticFeedback.heavyImpact();
+        final authState = ref.read(authProvider);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Row(
               children: [
                 const Icon(Icons.error_outline, color: Colors.white),
                 const SizedBox(width: 12),
-                Expanded(child: Text(authProvider.error ?? 'Login gagal')),
+                Expanded(child: Text(authState.error ?? 'Login gagal')),
               ],
             ),
             backgroundColor: AppColors.error,
@@ -317,13 +318,14 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                               const SizedBox(height: 32),
                               
                               // Login Button
-                              Consumer<AuthProvider>(
-                                builder: (context, auth, _) {
+                              Consumer(
+                                builder: (context, ref, _) {
+                                  final authState = ref.watch(authProvider);
                                   return SizedBox(
                                     width: double.infinity,
                                     height: 56,
                                     child: ElevatedButton(
-                                      onPressed: auth.isLoading ? null : _handleLogin,
+                                      onPressed: authState.isLoading ? null : _handleLogin,
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: AppColors.primary,
                                         shape: RoundedRectangleBorder(
@@ -331,7 +333,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                         ),
                                         elevation: 0,
                                       ),
-                                      child: auth.isLoading
+                                      child: authState.isLoading
                                           ? const SizedBox(
                                               width: 24,
                                               height: 24,
