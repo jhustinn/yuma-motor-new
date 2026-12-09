@@ -1,81 +1,121 @@
-import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/models/cart_item_model.dart';
 import '../data/models/item_model.dart';
 import '../data/models/service_type_model.dart';
 import '../data/repositories/pos_repository.dart';
 
-class PosProvider extends ChangeNotifier {
-  final PosRepository _repository = PosRepository();
+class PosState {
+  final List<CartItemModel> cart;
+  final List<ItemModel> searchItemResults;
+  final List<ServiceTypeModel> searchServiceResults;
+  final bool isSearching;
+  final bool isProcessing;
+  final String? error;
+  final String? customerName;
+  final String? customerPhone;
+  final String? vehicleInfo;
 
-  List<CartItemModel> _cart = [];
-  List<ItemModel> _searchItemResults = [];
-  List<ServiceTypeModel> _searchServiceResults = [];
-  bool _isSearching = false;
-  bool _isProcessing = false;
-  String? _error;
+  PosState({
+    this.cart = const [],
+    this.searchItemResults = const [],
+    this.searchServiceResults = const [],
+    this.isSearching = false,
+    this.isProcessing = false,
+    this.error,
+    this.customerName,
+    this.customerPhone,
+    this.vehicleInfo,
+  });
 
-  // Customer info
-  String? _customerName;
-  String? _customerPhone;
-  String? _vehicleInfo;
+  PosState copyWith({
+    List<CartItemModel>? cart,
+    List<ItemModel>? searchItemResults,
+    List<ServiceTypeModel>? searchServiceResults,
+    bool? isSearching,
+    bool? isProcessing,
+    String? error,
+    String? customerName,
+    String? customerPhone,
+    String? vehicleInfo,
+  }) {
+    return PosState(
+      cart: cart ?? this.cart,
+      searchItemResults: searchItemResults ?? this.searchItemResults,
+      searchServiceResults: searchServiceResults ?? this.searchServiceResults,
+      isSearching: isSearching ?? this.isSearching,
+      isProcessing: isProcessing ?? this.isProcessing,
+      error: error ?? this.error,
+      customerName: customerName ?? this.customerName,
+      customerPhone: customerPhone ?? this.customerPhone,
+      vehicleInfo: vehicleInfo ?? this.vehicleInfo,
+    );
+  }
 
-  List<CartItemModel> get cart => _cart;
-  List<ItemModel> get searchItemResults => _searchItemResults;
-  List<ServiceTypeModel> get searchServiceResults => _searchServiceResults;
-  bool get isSearching => _isSearching;
-  bool get isProcessing => _isProcessing;
-  String? get error => _error;
+  double get subtotal => cart.fold(0, (sum, item) => sum + item.subtotal);
+  int get itemCount => cart.fold(0, (sum, item) => sum + item.quantity);
+  bool get isEmpty => cart.isEmpty;
+}
 
-  String? get customerName => _customerName;
-  String? get customerPhone => _customerPhone;
-  String? get vehicleInfo => _vehicleInfo;
+class PosNotifier extends StateNotifier<PosState> {
+  final PosRepository _repository;
 
-  double get subtotal => _cart.fold(0, (sum, item) => sum + item.subtotal);
-  int get itemCount => _cart.fold(0, (sum, item) => sum + item.quantity);
-  bool get isEmpty => _cart.isEmpty;
+  PosNotifier(this._repository) : super(PosState());
 
   void setCustomerInfo({String? name, String? phone, String? vehicle}) {
-    _customerName = name;
-    _customerPhone = phone;
-    _vehicleInfo = vehicle;
-    notifyListeners();
+    state = state.copyWith(
+      customerName: name,
+      customerPhone: phone,
+      vehicleInfo: vehicle,
+    );
   }
 
   Future<void> searchItems(String keyword) async {
     if (keyword.length < 2) {
-      _searchItemResults = [];
-      _searchServiceResults = [];
-      notifyListeners();
+      state = state.copyWith(
+        searchItemResults: const [],
+        searchServiceResults: const [],
+      );
       return;
     }
 
-    _isSearching = true;
-    notifyListeners();
+    state = state.copyWith(isSearching: true);
 
-    _searchItemResults = await _repository.searchItems(keyword);
-    _searchServiceResults = await _repository.searchServices(keyword);
+    try {
+      final items = await _repository.searchItems(keyword);
+      final services = await _repository.searchServices(keyword);
 
-    _isSearching = false;
-    notifyListeners();
+      state = state.copyWith(
+        searchItemResults: items,
+        searchServiceResults: services,
+        isSearching: false,
+      );
+    } catch (e) {
+      state = state.copyWith(
+        isSearching: false,
+        error: 'Gagal mencari: ${e.toString()}',
+      );
+    }
   }
 
   void clearSearch() {
-    _searchItemResults = [];
-    _searchServiceResults = [];
-    notifyListeners();
+    state = state.copyWith(
+      searchItemResults: const [],
+      searchServiceResults: const [],
+    );
   }
 
   void addItem(ItemModel item) {
-    final existingIndex = _cart.indexWhere(
+    final cart = [...state.cart];
+    final existingIndex = cart.indexWhere(
       (c) => c.itemId == item.id && c.itemType == 'item',
     );
 
     if (existingIndex >= 0) {
-      if (_cart[existingIndex].canIncrement) {
-        _cart[existingIndex].quantity++;
+      if (cart[existingIndex].canIncrement) {
+        cart[existingIndex].quantity++;
       }
     } else {
-      _cart.add(CartItemModel(
+      cart.add(CartItemModel(
         itemId: item.id,
         itemType: 'item',
         code: item.code,
@@ -85,18 +125,20 @@ class PosProvider extends ChangeNotifier {
         stock: item.stock,
       ));
     }
-    notifyListeners();
+
+    state = state.copyWith(cart: cart);
   }
 
   void addService(ServiceTypeModel service) {
-    final existingIndex = _cart.indexWhere(
+    final cart = [...state.cart];
+    final existingIndex = cart.indexWhere(
       (c) => c.itemId == service.id && c.itemType == 'service',
     );
 
     if (existingIndex >= 0) {
-      _cart[existingIndex].quantity++;
+      cart[existingIndex].quantity++;
     } else {
-      _cart.add(CartItemModel(
+      cart.add(CartItemModel(
         itemId: service.id,
         itemType: 'service',
         code: service.code,
@@ -105,76 +147,127 @@ class PosProvider extends ChangeNotifier {
         price: service.hargaJual,
       ));
     }
-    notifyListeners();
+
+    state = state.copyWith(cart: cart);
   }
 
   void incrementQuantity(int index) {
-    if (index >= 0 && index < _cart.length && _cart[index].canIncrement) {
-      _cart[index].quantity++;
-      notifyListeners();
+    if (index >= 0 && index < state.cart.length && state.cart[index].canIncrement) {
+      final cart = [...state.cart];
+      cart[index].quantity++;
+      state = state.copyWith(cart: cart);
     }
   }
 
   void decrementQuantity(int index) {
-    if (index >= 0 && index < _cart.length) {
-      if (_cart[index].quantity > 1) {
-        _cart[index].quantity--;
+    if (index >= 0 && index < state.cart.length) {
+      final cart = [...state.cart];
+      if (cart[index].quantity > 1) {
+        cart[index].quantity--;
       } else {
-        _cart.removeAt(index);
+        cart.removeAt(index);
       }
-      notifyListeners();
+      state = state.copyWith(cart: cart);
     }
   }
 
   void removeItem(int index) {
-    if (index >= 0 && index < _cart.length) {
-      _cart.removeAt(index);
-      notifyListeners();
+    if (index >= 0 && index < state.cart.length) {
+      final cart = [...state.cart];
+      cart.removeAt(index);
+      state = state.copyWith(cart: cart);
     }
   }
 
   void clearCart() {
-    _cart = [];
-    _customerName = null;
-    _customerPhone = null;
-    _vehicleInfo = null;
-    _error = null;
-    notifyListeners();
+    state = PosState();
   }
 
   Future<Map<String, dynamic>> checkout(double paymentAmount, String paymentMethod) async {
-    if (_cart.isEmpty) {
+    if (state.isEmpty) {
       return {'success': false, 'message': 'Keranjang kosong'};
     }
 
-    if (paymentAmount < subtotal) {
+    if (paymentAmount < state.subtotal) {
       return {'success': false, 'message': 'Pembayaran kurang dari total'};
     }
 
-    _isProcessing = true;
-    _error = null;
-    notifyListeners();
+    state = state.copyWith(isProcessing: true, error: null);
 
-    final items = _cart.map((c) => c.toJson()).toList();
+    try {
+      final items = state.cart.map((c) => c.toJson()).toList();
 
-    final result = await _repository.createTransaction(
-      items: items,
-      paymentAmount: paymentAmount,
-      paymentMethod: paymentMethod,
-      customerName: _customerName,
-      customerPhone: _customerPhone,
-      vehicleInfo: _vehicleInfo,
-    );
+      final result = await _repository.createTransaction(
+        items: items,
+        paymentAmount: paymentAmount,
+        paymentMethod: paymentMethod,
+        customerName: state.customerName,
+        customerPhone: state.customerPhone,
+        vehicleInfo: state.vehicleInfo,
+      );
 
-    _isProcessing = false;
+      if (result['success']) {
+        clearCart();
+      } else {
+        state = state.copyWith(
+          isProcessing: false,
+          error: result['message'],
+        );
+      }
 
-    if (result['success']) {
-      clearCart();
-    } else {
-      _error = result['message'];
+      return result;
+    } catch (e) {
+      state = state.copyWith(
+        isProcessing: false,
+        error: 'Gagal checkout: ${e.toString()}',
+      );
+      return {
+        'success': false,
+        'message': 'Gagal checkout: ${e.toString()}',
+      };
     }
-
-    notifyListeners();
-    return result;
   }
 }
+
+final posRepositoryProvider = Provider((ref) => PosRepository());
+
+final posProvider = StateNotifierProvider<PosNotifier, PosState>((ref) {
+  final repository = ref.watch(posRepositoryProvider);
+  return PosNotifier(repository);
+});
+
+final cartProvider = Provider((ref) {
+  return ref.watch(posProvider).cart;
+});
+
+final cartSubtotalProvider = Provider((ref) {
+  return ref.watch(posProvider).subtotal;
+});
+
+final cartItemCountProvider = Provider((ref) {
+  return ref.watch(posProvider).itemCount;
+});
+
+final cartIsEmptyProvider = Provider((ref) {
+  return ref.watch(posProvider).isEmpty;
+});
+
+final searchResultsItemProvider = Provider((ref) {
+  return ref.watch(posProvider).searchItemResults;
+});
+
+final searchResultsServiceProvider = Provider((ref) {
+  return ref.watch(posProvider).searchServiceResults;
+});
+
+final posIsSearchingProvider = Provider((ref) {
+  return ref.watch(posProvider).isSearching;
+});
+
+final posIsProcessingProvider = Provider((ref) {
+  return ref.watch(posProvider).isProcessing;
+});
+
+final posErrorProvider = Provider((ref) {
+  return ref.watch(posProvider).error;
+});

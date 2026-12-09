@@ -1,68 +1,117 @@
-import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:yuma_motor_mobile/core/database/cache_service.dart';
 import '../data/models/service_order_model.dart';
 import '../data/repositories/service_order_repository.dart';
 
-class ServiceOrderProvider extends ChangeNotifier {
-  final ServiceOrderRepository _repository = ServiceOrderRepository();
+class ServiceOrderState {
+  final List<ServiceOrderModel> orders;
+  final ServiceOrderModel? selectedOrder;
+  final bool isLoading;
+  final String? error;
+  final String? statusFilter;
 
-  List<ServiceOrderModel> _orders = [];
-  ServiceOrderModel? _selectedOrder;
-  bool _isLoading = false;
-  String? _error;
-  String? _statusFilter;
+  ServiceOrderState({
+    this.orders = const [],
+    this.selectedOrder,
+    this.isLoading = false,
+    this.error,
+    this.statusFilter,
+  });
 
-  List<ServiceOrderModel> get orders => _orders;
-  ServiceOrderModel? get selectedOrder => _selectedOrder;
-  bool get isLoading => _isLoading;
-  String? get error => _error;
-  String? get statusFilter => _statusFilter;
+  ServiceOrderState copyWith({
+    List<ServiceOrderModel>? orders,
+    ServiceOrderModel? selectedOrder,
+    bool? isLoading,
+    String? error,
+    String? statusFilter,
+  }) {
+    return ServiceOrderState(
+      orders: orders ?? this.orders,
+      selectedOrder: selectedOrder ?? this.selectedOrder,
+      isLoading: isLoading ?? this.isLoading,
+      error: error ?? this.error,
+      statusFilter: statusFilter ?? this.statusFilter,
+    );
+  }
+}
 
-  Future<void> loadOrders({String? status}) async {
-    _isLoading = true;
-    _error = null;
-    _statusFilter = status;
-    notifyListeners();
+class ServiceOrderNotifier extends StateNotifier<ServiceOrderState> {
+  final ServiceOrderRepository _repository;
+  final CacheService _cacheService;
+  static const String _cacheKey = 'service_orders';
+  static const int _cacheTtlMinutes = 15;
+
+  ServiceOrderNotifier(this._repository, this._cacheService)
+      : super(ServiceOrderState());
+
+  Future<void> loadOrders({String? status, bool forceRefresh = false}) async {
+    state = state.copyWith(isLoading: true, error: null, statusFilter: status);
 
     try {
-      _orders = await _repository.getServiceOrders(status: status);
-      _isLoading = false;
-      notifyListeners();
+      if (!forceRefresh) {
+        final cached = await _cacheService.getCache(_cacheKey);
+        if (cached != null && cached is List) {
+          final orders = (cached as List)
+              .map((e) => ServiceOrderModel.fromJson(e))
+              .toList();
+          state = state.copyWith(
+            orders: orders,
+            isLoading: false,
+          );
+          return;
+        }
+      }
+
+      final orders = await _repository.getServiceOrders(status: status);
+      await _cacheService.setCache(
+        _cacheKey,
+        orders.map((o) => o.toJson()).toList(),
+        ttlMinutes: _cacheTtlMinutes,
+      );
+
+      state = state.copyWith(
+        orders: orders,
+        isLoading: false,
+      );
     } catch (e) {
-      _error = 'Gagal memuat data service order';
-      _isLoading = false;
-      notifyListeners();
+      state = state.copyWith(
+        isLoading: false,
+        error: 'Gagal memuat data service order: ${e.toString()}',
+      );
     }
   }
 
-  Future<void> loadActiveOrders() async {
-    _isLoading = true;
-    _error = null;
-    notifyListeners();
+  Future<void> loadActiveOrders({bool forceRefresh = false}) async {
+    state = state.copyWith(isLoading: true, error: null);
 
     try {
-      _orders = await _repository.getActiveOrders();
-      _isLoading = false;
-      notifyListeners();
+      final orders = await _repository.getActiveOrders();
+      state = state.copyWith(
+        orders: orders,
+        isLoading: false,
+      );
     } catch (e) {
-      _error = 'Gagal memuat data service order aktif';
-      _isLoading = false;
-      notifyListeners();
+      state = state.copyWith(
+        isLoading: false,
+        error: 'Gagal memuat data service order aktif: ${e.toString()}',
+      );
     }
   }
 
   Future<void> loadDetail(int id) async {
-    _isLoading = true;
-    _error = null;
-    notifyListeners();
+    state = state.copyWith(isLoading: true, error: null);
 
     try {
-      _selectedOrder = await _repository.getDetail(id);
-      _isLoading = false;
-      notifyListeners();
+      final order = await _repository.getDetail(id);
+      state = state.copyWith(
+        selectedOrder: order,
+        isLoading: false,
+      );
     } catch (e) {
-      _error = 'Gagal memuat detail service order';
-      _isLoading = false;
-      notifyListeners();
+      state = state.copyWith(
+        isLoading: false,
+        error: 'Gagal memuat detail service order: ${e.toString()}',
+      );
     }
   }
 
@@ -70,18 +119,41 @@ class ServiceOrderProvider extends ChangeNotifier {
     try {
       final success = await _repository.updateStatus(id, status);
       if (success) {
-        await loadOrders(status: _statusFilter);
+        await loadOrders(status: state.statusFilter, forceRefresh: true);
       }
       return success;
     } catch (e) {
-      _error = 'Gagal mengupdate status';
-      notifyListeners();
+      state = state.copyWith(error: 'Gagal mengupdate status: ${e.toString()}');
       return false;
     }
   }
 
   void clearError() {
-    _error = null;
-    notifyListeners();
+    state = state.copyWith(error: null);
   }
 }
+
+final serviceOrderRepositoryProvider = Provider((ref) => ServiceOrderRepository());
+final cacheServiceProvider = Provider((ref) => CacheService());
+
+final serviceOrderProvider = StateNotifierProvider<ServiceOrderNotifier, ServiceOrderState>((ref) {
+  final repository = ref.watch(serviceOrderRepositoryProvider);
+  final cacheService = ref.watch(cacheServiceProvider);
+  return ServiceOrderNotifier(repository, cacheService);
+});
+
+final ordersListProvider = Provider((ref) {
+  return ref.watch(serviceOrderProvider).orders;
+});
+
+final selectedOrderProvider = Provider((ref) {
+  return ref.watch(serviceOrderProvider).selectedOrder;
+});
+
+final ordersLoadingProvider = Provider((ref) {
+  return ref.watch(serviceOrderProvider).isLoading;
+});
+
+final ordersErrorProvider = Provider((ref) {
+  return ref.watch(serviceOrderProvider).error;
+});

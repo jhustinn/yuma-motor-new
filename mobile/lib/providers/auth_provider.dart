@@ -1,74 +1,173 @@
-import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:yuma_motor_mobile/core/database/cache_service.dart';
 import '../data/models/user_model.dart';
 import '../data/repositories/auth_repository.dart';
 
-class AuthProvider extends ChangeNotifier {
-  final AuthRepository _authRepository = AuthRepository();
-  
-  UserModel? _user;
-  bool _isLoading = false;
-  String? _error;
-  
-  UserModel? get user => _user;
-  bool get isLoading => _isLoading;
-  bool get isLoggedIn => _user != null;
-  String? get error => _error;
-  
+/// Auth State - holds user and auth state
+class AuthState {
+  final UserModel? user;
+  final bool isLoading;
+  final String? error;
+  final bool isLoggedIn;
+
+  AuthState({
+    this.user,
+    this.isLoading = false,
+    this.error,
+    this.isLoggedIn = false,
+  });
+
+  AuthState copyWith({
+    UserModel? user,
+    bool? isLoading,
+    String? error,
+    bool? isLoggedIn,
+  }) {
+    return AuthState(
+      user: user ?? this.user,
+      isLoading: isLoading ?? this.isLoading,
+      error: error ?? this.error,
+      isLoggedIn: isLoggedIn ?? this.isLoggedIn,
+    );
+  }
+}
+
+/// Auth Notifier - manages authentication logic
+class AuthNotifier extends StateNotifier<AuthState> {
+  final AuthRepository _repository;
+  final CacheService _cacheService;
+
+  AuthNotifier(this._repository, this._cacheService)
+      : super(AuthState()) {
+    // Check if user is already logged in from cache
+    _checkStoredUser();
+  }
+
+  void _checkStoredUser() {
+    final cached = _cacheService.getUser();
+    if (cached != null) {
+      final user = UserModel(
+        id: cached.id,
+        username: cached.username,
+        email: cached.email,
+        token: cached.token,
+        role: cached.role,
+      );
+      state = AuthState(
+        user: user,
+        isLoggedIn: true,
+      );
+    }
+  }
+
   Future<bool> login(String username, String password) async {
-    _isLoading = true;
-    _error = null;
-    notifyListeners();
+    state = state.copyWith(isLoading: true, error: null);
     
     try {
-      final user = await _authRepository.login(username, password);
-      print('AuthProvider: login result user = $user');
-      
+      final user = await _repository.login(username, password);
       if (user != null) {
-        _user = user;
-        _isLoading = false;
-        notifyListeners();
-        print('AuthProvider: login success');
+        // Cache user locally
+        // Note: Implement HiveUserModel conversion as needed
+        state = AuthState(
+          user: user,
+          isLoggedIn: true,
+        );
         return true;
       } else {
-        _error = 'Login gagal. Username atau password salah.';
-        _isLoading = false;
-        notifyListeners();
-        print('AuthProvider: login failed - user null');
+        state = state.copyWith(
+          isLoading: false,
+          error: 'Login gagal. Username atau password salah.',
+        );
         return false;
       }
     } catch (e) {
-      print('AuthProvider: login exception - $e');
-      _error = 'Login gagal: ${e.toString()}';
-      _isLoading = false;
-      notifyListeners();
+      state = state.copyWith(
+        isLoading: false,
+        error: 'Login gagal: ${e.toString()}',
+      );
       return false;
     }
   }
-  
+
   Future<void> logout() async {
-    await _authRepository.logout();
-    _user = null;
-    notifyListeners();
+    try {
+      await _repository.logout();
+      await _cacheService.clearUser();
+      state = AuthState();
+    } catch (e) {
+      print('Logout error: $e');
+    }
   }
-  
-  Future<void> checkAuthStatus() async {
-    _isLoading = true;
-    notifyListeners();
+
+  Future<bool> register(String username, String email, String password) async {
+    state = state.copyWith(isLoading: true, error: null);
     
     try {
-      final isLoggedIn = await _authRepository.isLoggedIn();
+      final user = await _repository.register(username, email, password);
+      if (user != null) {
+        state = AuthState(
+          user: user,
+          isLoggedIn: true,
+        );
+        return true;
+      }
+      return false;
+    } catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        error: 'Register gagal: ${e.toString()}',
+      );
+      return false;
+    }
+  }
+
+  Future<void> checkAuthStatus() async {
+    state = state.copyWith(isLoading: true);
+    
+    try {
+      final isLoggedIn = await _repository.isLoggedIn();
       if (isLoggedIn) {
-        _user = await _authRepository.getSavedUser();
-        print('AuthProvider: restored user = ${_user?.name}');
+        final user = await _repository.getSavedUser();
+        state = AuthState(
+          user: user,
+          isLoggedIn: true,
+        );
       } else {
-        _user = null;
+        state = AuthState();
       }
     } catch (e) {
-      print('AuthProvider: checkAuthStatus error - $e');
-      _user = null;
+      print('Auth status check error: $e');
+      state = AuthState();
     }
-    
-    _isLoading = false;
-    notifyListeners();
   }
 }
+
+/// Auth Repository Provider
+final authRepositoryProvider = Provider((ref) => AuthRepository());
+
+/// Cache Service Provider
+final cacheServiceProvider = Provider((ref) => CacheService());
+
+/// Auth State Provider - Riverpod StateNotifier
+final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
+  final repository = ref.watch(authRepositoryProvider);
+  final cacheService = ref.watch(cacheServiceProvider);
+  return AuthNotifier(repository, cacheService);
+});
+
+/// Convenience selectors
+final isLoggedInProvider = Provider((ref) {
+  return ref.watch(authProvider).isLoggedIn;
+});
+
+final currentUserProvider = Provider((ref) {
+  return ref.watch(authProvider).user;
+});
+
+final authLoadingProvider = Provider((ref) {
+  return ref.watch(authProvider).isLoading;
+});
+
+final authErrorProvider = Provider((ref) {
+  return ref.watch(authProvider).error;
+});
