@@ -52,4 +52,8 @@ class ServiceOrderModel {
   }
 
   DateTime get dateTime => DateTime.tryParse(date) ?? DateTime.now();
+  
+  String get serviceName => woNumber;
+  
+  DateTime get createdAt => dateTime;
 }

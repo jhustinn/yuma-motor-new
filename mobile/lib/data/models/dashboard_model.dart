@@ -49,4 +49,16 @@ class DashboardModel {
       (Match m) => '${m[1]}.',
     );
   }
+  
+  Map<String, dynamic> toJson() {
+    return {
+      'today_revenue': {'raw': todayRevenue.toInt(), 'formatted': formattedRevenue},
+      'today_transactions': todayTransactions,
+      'revenue_growth': revenueGrowth,
+      'total_items': totalItems,
+      'total_services': totalServices,
+      'active_services': activeServices,
+      'low_stock_items': lowStockItems,
+    };
+  }
 }

@@ -37,7 +37,7 @@ class BarcodeScanService {
 
       // Get first detected barcode
       final barcode = barcodes.first;
-      final value = barcode.value.rawValue ?? barcode.displayValue ?? '';
+      final value = barcode.rawValue ?? barcode.displayValue ?? '';
 
       return BarcodeScanResult(
         success: true,
@@ -67,7 +67,7 @@ class BarcodeScanService {
 
       // Return first barcode (you can handle multiple separately)
       final barcode = barcodes.first;
-      final value = barcode.value.rawValue ?? barcode.displayValue ?? '';
+      final value = barcode.rawValue ?? barcode.displayValue ?? '';
 
       return BarcodeScanResult(
         success: true,
