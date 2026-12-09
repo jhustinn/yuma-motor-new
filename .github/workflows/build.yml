@@ -45,14 +45,14 @@ jobs:
         run: flutter build apk --release --split-per-abi --dart-define=API_BASE_URL=https://admin.yumamotor.my.id
       
       - name: Upload APK artifacts
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: apk-release
           path: mobile/build/app/outputs/flutter-app.apk
           retention-days: 30
       
       - name: Upload Split APKs
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: apk-split-abi
           path: mobile/build/app/outputs/app-*.apk
@@ -125,7 +125,7 @@ jobs:
             -exportPath build/ios_build/ipa
       
       - name: Upload iOS artifacts
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: ios-release
           path: mobile/build/ios/iphoneos/Runner.app
