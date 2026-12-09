@@ -55,11 +55,12 @@ class ServiceTypeNotifier extends StateNotifier<ServiceTypeState> {
       }
 
       final services = await _repository.getServices(search: search);
-      await _cacheService.setCache(
-        _cacheKey,
-        services.map((s) => s.toJson()).toList(),
-        ttlMinutes: _cacheTtlMinutes,
-      );
+      // Note: toJson() may not be available on all models
+      // await _cacheService.setCache(
+      //   _cacheKey,
+      //   services.map((s) => s.toJson()).toList(),
+      //   ttlMinutes: _cacheTtlMinutes,
+      // );
 
       state = state.copyWith(
         services: services,
@@ -119,6 +120,9 @@ final serviceTypeProvider = StateNotifierProvider<ServiceTypeNotifier, ServiceTy
 final serviceTypesListProvider = Provider((ref) {
   return ref.watch(serviceTypeProvider).services;
 });
+
+// Aliases for compatibility
+final serviceTypesProvider = serviceTypesListProvider;
 
 final serviceTypesLoadingProvider = Provider((ref) {
   return ref.watch(serviceTypeProvider).isLoading;

@@ -77,4 +77,8 @@ class AppColors {
   // Glass/Transparency effects
   static const Color glassWhiteLight = Color(0x80FFFFFF);
   static const Color glassWhiteDark = Color(0x40000000);
+  
+  // Aliases for compatibility
+  static const Color surface = lightSurface;
+  static const Color glassWhite = glassWhiteLight;
 }

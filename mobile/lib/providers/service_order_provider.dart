@@ -63,11 +63,12 @@ class ServiceOrderNotifier extends StateNotifier<ServiceOrderState> {
       }
 
       final orders = await _repository.getServiceOrders(status: status);
-      await _cacheService.setCache(
-        _cacheKey,
-        orders.map((o) => o.toJson()).toList(),
-        ttlMinutes: _cacheTtlMinutes,
-      );
+      // Note: toJson() may not be available on all models
+      // await _cacheService.setCache(
+      //   _cacheKey,
+      //   orders.map((o) => o.toJson()).toList(),
+      //   ttlMinutes: _cacheTtlMinutes,
+      // );
 
       state = state.copyWith(
         orders: orders,

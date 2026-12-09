@@ -73,68 +73,86 @@ class _ServiceOrdersTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ordersAsync = ref.watch(
-      serviceOrdersProvider(status),
+    final ordersState = ref.watch(serviceOrderProvider);
+    
+    // Trigger load when status changes
+    ref.listen(
+      serviceOrderProvider,
+      (previous, next) {
+        if (status != ordersState.statusFilter) {
+          ref.read(serviceOrderProvider.notifier).loadOrders(status: status);
+        }
+      },
     );
 
-    return ordersAsync.when(
-      data: (orders) {
-        if (orders.isEmpty) {
-          return EmptyStateWidget(
-            message: 'Tidak ada pesanan',
-            icon: Icons.receipt_outlined,
-          );
-        }
+    if (ordersState.isLoading && ordersState.orders.isEmpty) {
+      return ShimmerListLoader(itemCount: 6);
+    }
 
-        return RefreshIndicator(
-          onRefresh: () => ref.refresh(serviceOrdersProvider(status).future),
-          child: ListView.builder(
-            padding: EdgeInsets.symmetric(
-              horizontal: isMobile ? 16 : 24,
-              vertical: 16,
-            ),
-            itemCount: orders.length,
-            itemBuilder: (context, index) {
-              final order = orders[index];
-              final dateFormat = DateFormat('dd MMM yyyy, HH:mm');
-              
-              return Card(
-                margin: const EdgeInsets.only(bottom: 12),
-                child: ListTile(
-                  leading: Container(
-                    width: 50,
-                    height: 50,
-                    decoration: BoxDecoration(
-                      color: _getStatusColor(order.status).withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Center(
-                      child: Icon(
-                        _getStatusIcon(order.status),
-                        color: _getStatusColor(order.status),
-                      ),
-                    ),
-                  ),
-                  title: Text(order.serviceName),
-                  subtitle: Text(
-                    dateFormat.format(order.createdAt),
-                    style: Theme.of(context).textTheme.labelSmall,
-                  ),
-                  trailing: Chip(
-                    label: Text(_getStatusLabel(order.status)),
-                    backgroundColor: _getStatusColor(order.status).withOpacity(0.2),
+    if (ordersState.error != null && ordersState.orders.isEmpty) {
+      return ErrorStateWidget(
+        message: 'Gagal memuat pesanan',
+        errorDetails: ordersState.error,
+        onRetry: () {
+          ref.read(serviceOrderProvider.notifier).loadOrders(status: status, forceRefresh: true);
+        },
+      );
+    }
+
+    final filteredOrders = status == null 
+        ? ordersState.orders 
+        : ordersState.orders.where((o) => o.status == status).toList();
+
+    if (filteredOrders.isEmpty) {
+      return EmptyStateWidget(
+        message: 'Tidak ada pesanan',
+        icon: Icons.receipt_outlined,
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: () async {
+        ref.read(serviceOrderProvider.notifier).loadOrders(status: status, forceRefresh: true);
+      },
+      child: ListView.builder(
+        padding: EdgeInsets.symmetric(
+          horizontal: isMobile ? 16 : 24,
+          vertical: 16,
+        ),
+        itemCount: filteredOrders.length,
+        itemBuilder: (context, index) {
+          final order = filteredOrders[index];
+          final dateFormat = DateFormat('dd MMM yyyy, HH:mm');
+          
+          return Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            child: ListTile(
+              leading: Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  color: _getStatusColor(order.status).withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Center(
+                  child: Icon(
+                    _getStatusIcon(order.status),
+                    color: _getStatusColor(order.status),
                   ),
                 ),
-              );
-            },
-          ),
-        );
-      },
-      loading: () => ShimmerListLoader(itemCount: 6),
-      error: (err, st) => ErrorStateWidget(
-        message: 'Gagal memuat pesanan',
-        errorDetails: err.toString(),
-        onRetry: () => ref.refresh(serviceOrdersProvider(status)),
+              ),
+              title: Text(order.serviceName),
+              subtitle: Text(
+                dateFormat.format(order.createdAt),
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+              trailing: Chip(
+                label: Text(_getStatusLabel(order.status)),
+                backgroundColor: _getStatusColor(order.status).withValues(alpha: 0.2),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

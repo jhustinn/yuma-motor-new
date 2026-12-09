@@ -135,7 +135,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
               height: 200,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.1),
+                color: Colors.white.withValues(alpha:  0.1),
               ),
             ),
           ),
@@ -147,7 +147,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
               height: 160,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.08),
+                color: Colors.white.withValues(alpha:  0.08),
               ),
             ),
           ),
@@ -174,7 +174,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                               borderRadius: BorderRadius.circular(24),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.2),
+                                  color: Colors.black.withValues(alpha:  0.2),
                                   blurRadius: 30,
                                   offset: const Offset(0, 10),
                                 ),
@@ -201,7 +201,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                             AppStrings.appTagline,
                             style: TextStyle(
                               fontSize: 15,
-                              color: Colors.white.withValues(alpha: 0.85),
+                              color: Colors.white.withValues(alpha:  0.85),
                             ),
                           ),
                         ],
@@ -262,7 +262,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                                     margin: const EdgeInsets.all(12),
                                     padding: const EdgeInsets.all(8),
                                     decoration: BoxDecoration(
-                                      color: AppColors.primary.withValues(alpha: 0.1),
+                                      color: AppColors.primary.withValues(alpha:  0.1),
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: const Icon(Icons.person_outline_rounded, 
@@ -290,7 +290,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                                     margin: const EdgeInsets.all(12),
                                     padding: const EdgeInsets.all(8),
                                     decoration: BoxDecoration(
-                                      color: AppColors.primary.withValues(alpha: 0.1),
+                                      color: AppColors.primary.withValues(alpha:  0.1),
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: const Icon(Icons.lock_outline_rounded, 

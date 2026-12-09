@@ -38,44 +38,40 @@ class _PosScreenState extends ConsumerState<PosScreen> {
         title: const Text('Point of Sales'),
         elevation: 0,
       ),
-      body: posState.when(
-        data: (cart) {
-          if (cart.isEmpty) {
-            return EmptyStateWidget(
-              message: 'Keranjang kosong',
-              subMessage: 'Tambahkan item untuk memulai penjualan',
-              icon: Icons.shopping_cart_outlined,
-            );
-          }
-
-          return isMobile
-              ? Column(
-                  children: [
-                    Expanded(
-                      child: _buildCartList(cart, context),
-                    ),
-                    _buildCheckoutFooter(cart, context),
-                  ],
-                )
-              : Row(
-                  children: [
-                    Expanded(
-                      child: _buildCartList(cart, context),
-                    ),
-                    SizedBox(
-                      width: 300,
-                      child: _buildCheckoutSidebar(cart, context),
-                    ),
-                  ],
-                );
-        },
-        loading: () => ShimmerListLoader(itemCount: 6),
-        error: (err, st) => ErrorStateWidget(
-          message: 'Gagal memuat keranjang',
-          errorDetails: err.toString(),
-          onRetry: () => ref.refresh(posProvider),
-        ),
-      ),
+      body: posState.error != null
+          ? ErrorStateWidget(
+              message: 'Gagal memuat keranjang',
+              errorDetails: posState.error ?? 'Kesalahan tidak diketahui',
+              onRetry: () => ref.refresh(posProvider),
+            )
+          : posState.isProcessing
+              ? ShimmerListLoader(itemCount: 6)
+              : posState.isEmpty
+                  ? EmptyStateWidget(
+                      message: 'Keranjang kosong',
+                      subMessage: 'Tambahkan item untuk memulai penjualan',
+                      icon: Icons.shopping_cart_outlined,
+                    )
+                  : isMobile
+                      ? Column(
+                          children: [
+                            Expanded(
+                              child: _buildCartList(posState.cart, context),
+                            ),
+                            _buildCheckoutFooter(posState.cart, context),
+                          ],
+                        )
+                      : Row(
+                          children: [
+                            Expanded(
+                              child: _buildCartList(posState.cart, context),
+                            ),
+                            SizedBox(
+                              width: 300,
+                              child: _buildCheckoutSidebar(posState.cart, context),
+                            ),
+                          ],
+                        ),
     );
   }
 
@@ -92,7 +88,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
               width: 50,
               height: 50,
               decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.1),
+                color: AppColors.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Center(

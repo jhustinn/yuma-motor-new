@@ -196,11 +196,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with TickerProviderStat
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.5), width: 2),
+                  border: Border.all(color: Colors.white.withValues(alpha:  0.5), width: 2),
                 ),
                 child: CircleAvatar(
                   radius: 24,
-                  backgroundColor: Colors.white.withValues(alpha: 0.2),
+                  backgroundColor: Colors.white.withValues(alpha:  0.2),
                   child: Text(
                     userName.isNotEmpty ? userName[0].toUpperCase() : 'U',
                     style: const TextStyle(
@@ -223,7 +223,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with TickerProviderStat
                         Text(
                           greeting,
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.8),
+                            color: Colors.white.withValues(alpha:  0.8),
                             fontSize: 13,
                           ),
                         ),
@@ -244,7 +244,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with TickerProviderStat
               // Notification button
               Container(
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.15),
+                  color: Colors.white.withValues(alpha:  0.15),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: IconButton(
@@ -286,7 +286,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with TickerProviderStat
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppColors.success.withValues(alpha: 0.1),
+                    color: AppColors.success.withValues(alpha:  0.1),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: const Row(
@@ -427,7 +427,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with TickerProviderStat
             width: 60,
             height: 60,
             decoration: BoxDecoration(
-              color: action.color.withValues(alpha: 0.1),
+              color: action.color.withValues(alpha:  0.1),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Icon(action.icon, color: action.color, size: 28),
@@ -507,7 +507,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with TickerProviderStat
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: (activity['color'] as Color).withValues(alpha: 0.1),
+              color: (activity['color'] as Color).withValues(alpha:  0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(

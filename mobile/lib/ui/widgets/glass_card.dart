@@ -42,7 +42,7 @@ class GlassCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(borderRadius),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.2),
+                    color: Colors.white.withValues(alpha:  0.2),
                     width: 1.5,
                   ),
                 ),
@@ -88,7 +88,7 @@ class GradientCard extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: (gradient?.first ?? AppColors.primary).withValues(alpha: 0.3),
+            color: (gradient?.first ?? AppColors.primary).withValues(alpha:  0.3),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),

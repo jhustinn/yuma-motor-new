@@ -47,10 +47,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
     if (!mounted) return;
 
     final authState = ref.read(authProvider);
-    final isLoggedIn = authState.maybeWhen(
-      data: (auth) => auth.isLoggedIn,
-      orElse: () => false,
-    );
+    final isLoggedIn = authState.isLoggedIn;
 
     Widget nextScreen = isLoggedIn ? const MainScreen() : const LoginScreen();
 
@@ -82,7 +79,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
                   width: 80,
                   height: 80,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.1),
+                    color: Colors.white.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: const Icon(

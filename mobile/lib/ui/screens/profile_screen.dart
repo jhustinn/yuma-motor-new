@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
 import '../../providers/auth_provider.dart';
+import '../../data/models/user_model.dart';
 import '../widgets/error_widgets.dart';
 import 'login_screen.dart';
 
@@ -18,133 +19,126 @@ class ProfileScreen extends ConsumerWidget {
         title: const Text('Profil'),
         elevation: 0,
       ),
-      body: authState.when(
-        data: (auth) {
-          if (!auth.isLoggedIn || auth.user == null) {
-            return ErrorStateWidget(
-              message: 'Belum login',
-              errorDetails: 'Silakan login untuk melihat profil',
-              onRetry: () => Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-              ),
-              icon: Icons.person_outline,
-            );
-          }
-
-          final user = auth.user!;
-
-          return CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: Container(
-                  padding: EdgeInsets.fromLTRB(
-                    isMobile ? 20 : 32,
-                    isMobile ? 20 : 32,
-                    isMobile ? 20 : 32,
-                    30,
+      body: authState.isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : !authState.isLoggedIn || authState.user == null
+              ? ErrorStateWidget(
+                  message: 'Belum login',
+                  errorDetails: 'Silakan login untuk melihat profil',
+                  onRetry: () => Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(builder: (_) => const LoginScreen()),
                   ),
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [AppColors.primary, AppColors.secondary],
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.white.withOpacity(0.5),
-                            width: 3,
+                  icon: Icons.person_outline,
+                )
+              : CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(
+                          isMobile ? 20 : 32,
+                          isMobile ? 20 : 32,
+                          isMobile ? 20 : 32,
+                          30,
+                        ),
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [AppColors.primary, AppColors.secondary],
                           ),
                         ),
-                        child: CircleAvatar(
-                          radius: 45,
-                          backgroundColor: Colors.white.withOpacity(0.2),
-                          child: Text(
-                            (user.name ?? 'U').substring(0, 1).toUpperCase(),
-                            style: const TextStyle(
-                              fontSize: 36,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                        child: _buildProfileHeader(context, authState.user!, isMobile),
+                      ),
+                    ),
+                    SliverPadding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isMobile ? 16 : 24,
+                        vertical: 24,
+                      ),
+                      sliver: SliverList(
+                        delegate: SliverChildListDelegate([
+                          _buildMenuTile(
+                            context,
+                            icon: Icons.edit,
+                            title: 'Edit Profil',
+                            onTap: () {},
+                          ),
+                          _buildMenuTile(
+                            context,
+                            icon: Icons.lock,
+                            title: 'Ubah Password',
+                            onTap: () {},
+                          ),
+                          _buildMenuTile(
+                            context,
+                            icon: Icons.notifications,
+                            title: 'Notifikasi',
+                            onTap: () {},
+                          ),
+                          _buildMenuTile(
+                            context,
+                            icon: Icons.info,
+                            title: 'Tentang Aplikasi',
+                            onTap: () {},
+                          ),
+                          const SizedBox(height: 24),
+                          FilledButton.icon(
+                            onPressed: () => _showLogoutConfirm(context, ref),
+                            icon: const Icon(Icons.logout),
+                            label: const Text('Logout'),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.error,
                             ),
                           ),
-                        ),
+                        ]),
                       ),
-                      const SizedBox(height: 16),
-                      Text(
-                        user.name ?? 'User',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600,
-                            ),
-                      ),
-                      Text(
-                        user.email ?? '-',
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: Colors.white70,
-                            ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
+              );
+  }
+
+  Widget _buildProfileHeader(BuildContext context, UserModel user, bool isMobile) {
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.5),
+              width: 3,
+            ),
+          ),
+          child: CircleAvatar(
+            radius: 45,
+            backgroundColor: Colors.white.withValues(alpha: 0.2),
+            child: Text(
+              (user.name ?? 'U').substring(0, 1).toUpperCase(),
+              style: const TextStyle(
+                fontSize: 36,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
               ),
-              SliverPadding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isMobile ? 16 : 24,
-                  vertical: 24,
-                ),
-                sliver: SliverList(
-                  delegate: SliverChildListDelegate([
-                    _buildMenuTile(
-                      context,
-                      icon: Icons.edit,
-                      title: 'Edit Profil',
-                      onTap: () {},
-                    ),
-                    _buildMenuTile(
-                      context,
-                      icon: Icons.lock,
-                      title: 'Ubah Password',
-                      onTap: () {},
-                    ),
-                    _buildMenuTile(
-                      context,
-                      icon: Icons.notifications,
-                      title: 'Notifikasi',
-                      onTap: () {},
-                    ),
-                    _buildMenuTile(
-                      context,
-                      icon: Icons.info,
-                      title: 'Tentang Aplikasi',
-                      onTap: () {},
-                    ),
-                    const SizedBox(height: 24),
-                    FilledButton.icon(
-                      onPressed: () => _showLogoutConfirm(context, ref),
-                      icon: const Icon(Icons.logout),
-                      label: const Text('Logout'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.error,
-                      ),
-                    ),
-                  ]),
-                ),
-              ),
-            ],
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, st) => ErrorStateWidget(
-          message: 'Gagal memuat profil',
-          errorDetails: err.toString(),
+            ),
+          ),
         ),
-      ),
+        const SizedBox(height: 16),
+        Text(
+          user.name ?? 'User',
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+              ),
+        ),
+        Text(
+          user.email ?? '-',
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: Colors.white70,
+              ),
+        ),
+      ],
     );
   }
 

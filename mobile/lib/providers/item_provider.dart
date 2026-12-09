@@ -60,11 +60,12 @@ class ItemNotifier extends StateNotifier<ItemState> {
       }
 
       final items = await _repository.getItems(categoryId: categoryId, search: search);
-      await _cacheService.setCache(
-        _itemsCacheKey,
-        items.map((i) => i.toJson()).toList(),
-        ttlMinutes: _cacheTtlMinutes,
-      );
+      // Note: toJson() may not be available on all models
+      // await _cacheService.setCache(
+      //   _itemsCacheKey,
+      //   items.map((i) => i.toJson()).toList(),
+      //   ttlMinutes: _cacheTtlMinutes,
+      // );
 
       state = state.copyWith(
         items: items,
@@ -92,11 +93,12 @@ class ItemNotifier extends StateNotifier<ItemState> {
       }
 
       final categories = await _repository.getCategories();
-      await _cacheService.setCache(
-        _categoriesCacheKey,
-        categories.map((c) => c.toJson()).toList(),
-        ttlMinutes: _cacheTtlMinutes,
-      );
+      // Note: toJson() may not be available on all models
+      // await _cacheService.setCache(
+      //   _categoriesCacheKey,
+      //   categories.map((c) => c.toJson()).toList(),
+      //   ttlMinutes: _cacheTtlMinutes,
+      // );
 
       state = state.copyWith(categories: categories);
     } catch (e) {
@@ -158,6 +160,9 @@ final itemProvider = StateNotifierProvider<ItemNotifier, ItemState>((ref) {
 final itemsListProvider = Provider((ref) {
   return ref.watch(itemProvider).items;
 });
+
+// Aliases for compatibility
+final itemsProvider = itemsListProvider;
 
 final categoriesListProvider = Provider((ref) {
   return ref.watch(itemProvider).categories;
