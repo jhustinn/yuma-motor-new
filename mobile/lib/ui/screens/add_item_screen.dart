@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../providers/item_provider.dart';
 import 'smart_scan_screen.dart';
+import 'barcode_scanner_screen.dart';
 
 class AddItemScreen extends StatefulWidget {
   const AddItemScreen({super.key});
@@ -78,6 +79,28 @@ class _AddItemScreenState extends State<AddItemScreen> {
     }
   }
 
+  Future<void> _openBarcodeScanner() async {
+    final result = await Navigator.push<Map<String, dynamic>>(
+      context,
+      MaterialPageRoute(builder: (_) => const BarcodeScannerScreen()),
+    );
+
+    if (result != null && result['barcode'] != null) {
+      setState(() {
+        _codeController.text = result['barcode'].toString().toUpperCase();
+      });
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Barcode: ${result['barcode']} (${result['format'] ?? 'Unknown'})'),
+            backgroundColor: AppColors.success,
+          ),
+        );
+      }
+    }
+  }
+
   String _formatNumber(String value) {
     final cleanValue = value.replaceAll(RegExp(r'[^\d]'), '');
     if (cleanValue.isEmpty) return '';
@@ -139,6 +162,11 @@ class _AddItemScreenState extends State<AddItemScreen> {
       appBar: AppBar(
         title: const Text('Tambah Barang'),
         actions: [
+          IconButton(
+            onPressed: _openBarcodeScanner,
+            icon: const Icon(Icons.qr_code_2),
+            tooltip: 'Scan Barcode',
+          ),
           IconButton(
             onPressed: _openSmartScan,
             icon: const Icon(Icons.image_search),
