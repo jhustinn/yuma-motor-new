@@ -1,0 +1,132 @@
+name: Build APK & iOS
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      
+      - name: Setup Java
+        uses: actions/setup-java@v3
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.3'
+          channel: 'stable'
+      
+      - name: Get dependencies
+        working-directory: ./mobile
+        run: flutter pub get
+      
+      - name: Build code generator
+        working-directory: ./mobile
+        run: flutter pub run build_runner build --delete-conflicting-outputs
+      
+      - name: Build APK (Release)
+        working-directory: ./mobile
+        run: flutter build apk --release --dart-define=API_BASE_URL=https://admin.yumamotor.my.id
+      
+      - name: Build APK (Split per ABI)
+        working-directory: ./mobile
+        run: flutter build apk --release --split-per-abi --dart-define=API_BASE_URL=https://admin.yumamotor.my.id
+      
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v3
+        with:
+          name: apk-release
+          path: mobile/build/app/outputs/flutter-app.apk
+          retention-days: 30
+      
+      - name: Upload Split APKs
+        uses: actions/upload-artifact@v3
+        with:
+          name: apk-split-abi
+          path: mobile/build/app/outputs/app-*.apk
+          retention-days: 30
+      
+      - name: Create Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            mobile/build/app/outputs/flutter-app.apk
+            mobile/build/app/outputs/app-*.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      
+      - name: Comment PR with APK download link
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v6
+        with:
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: '✅ APK build successful!\n\nDownload artifacts:\n- **flutter-app.apk** (universal)\n- **app-armeabi-v7a-release.apk** (32-bit ARM)\n- **app-arm64-v8a-release.apk** (64-bit ARM - recommended)\n\nArtifacts available in the [Build Summary](https://github.com/' + context.repo.owner + '/' + context.repo.repo + '/actions/runs/' + context.runId + ')'
+            })
+
+  build-ios:
+    runs-on: macos-latest
+    
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.3'
+          channel: 'stable'
+      
+      - name: Get dependencies
+        working-directory: ./mobile
+        run: flutter pub get
+      
+      - name: Build code generator
+        working-directory: ./mobile
+        run: flutter pub run build_runner build --delete-conflicting-outputs
+      
+      - name: Build iOS App
+        working-directory: ./mobile
+        run: |
+          flutter build ios --release --dart-define=API_BASE_URL=https://admin.yumamotor.my.id
+      
+      - name: Build iOS App Bundle
+        working-directory: ./mobile/ios
+        run: |
+          xcodebuild -workspace Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -derivedDataPath build/ios_build \
+            archive -archivePath build/ios_build/Runner.xcarchive
+      
+      - name: Create IPA
+        working-directory: ./mobile/ios
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath build/ios_build/Runner.xcarchive \
+            -exportOptionsPlist ExportOptions.plist \
+            -exportPath build/ios_build/ipa
+      
+      - name: Upload iOS artifacts
+        uses: actions/upload-artifact@v3
+        with:
+          name: ios-release
+          path: mobile/build/ios/iphoneos/Runner.app
+          retention-days: 30
