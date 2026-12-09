@@ -1,8 +1,10 @@
 class ApiConstants {
-  // Ganti dengan IP komputer untuk test di device fisik
-  // Untuk emulator Android: 10.0.2.2
-  // Untuk localhost: localhost
-  static const String baseUrl = 'http://192.168.0.34:8080/YumaMotor';
+  // Default pakai localhost + adb reverse tcp:8090 tcp:8090 saat terhubung USB,
+  // atau override via --dart-define=API_BASE_URL=http://192.168.1.250:8090
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://127.0.0.1:8090',
+  );
   static const String apiPath = '/api';
 
   // Auth endpoints
