@@ -1,9 +1,10 @@
 class ApiConstants {
-  // Default pakai localhost + adb reverse tcp:8090 tcp:8090 saat terhubung USB,
-  // atau override via --dart-define=API_BASE_URL=http://192.168.1.250:8090
+  // Production: https://admin.yumamotor.my.id/api
+  // Development: override via --dart-define=API_BASE_URL=http://192.168.1.250:8090
+  // Local: adb reverse tcp:8090 tcp:8090 saat terhubung USB
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://127.0.0.1:8090',
+    defaultValue: 'https://admin.yumamotor.my.id',
   );
   static const String apiPath = '/api';
 
