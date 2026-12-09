@@ -11,17 +11,20 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^1.0.8
   
-  # State Management
-  provider: ^6.1.2
-  
+  # State Management - Riverpod
+  riverpod: ^2.5.1
+  flutter_riverpod: ^2.5.1
+  riverpod_generator: ^2.3.14
+
   # HTTP & API
   http: ^1.2.2
   dio: ^5.4.3+1
   
-  # Local Storage
-  shared_preferences: ^2.2.3
+  # Local Storage - Hive for better performance & offline-first
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
   
-  # UI Components
+  # UI Components - Material 3
   google_fonts: ^6.2.1
   flutter_svg: ^2.0.10+1
   cached_network_image: ^3.3.1
@@ -30,6 +33,7 @@ dependencies:
   # Utils
   intl: ^0.20.2
   url_launcher: ^6.2.6
+  uuid: ^4.0.0
   
   # Form & Validation
   flutter_form_builder: ^9.2.1
@@ -40,12 +44,19 @@ dependencies:
   google_mlkit_text_recognition: ^0.13.0
   google_mlkit_image_labeling: ^0.12.0
   google_mlkit_object_detection: ^0.13.0
+  google_mlkit_barcode_scanning: ^0.13.0
   permission_handler: ^11.3.0
+  
+  # Logging & Error Handling
+  logger: ^2.0.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  build_runner: ^2.4.9
+  riverpod_generator: ^2.3.14
+  hive_generator: ^2.0.1
 
 dependency_overrides:
   intl: ^0.20.2
