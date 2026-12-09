@@ -136,7 +136,7 @@ class _ItemsTab extends ConsumerWidget {
               style: Theme.of(context).textTheme.labelSmall,
             ),
             trailing: Text(
-              currencyFormat.format(item.sellingPrice),
+              currencyFormat.format(item.hargaJual),
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     fontWeight: FontWeight.w600,
                     color: AppColors.primary,
@@ -203,7 +203,7 @@ class _ServicesTab extends ConsumerWidget {
               style: Theme.of(context).textTheme.labelSmall,
             ),
             trailing: Text(
-              currencyFormat.format(service.price),
+              currencyFormat.format(service.hargaJual),
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     fontWeight: FontWeight.w600,
                     color: AppColors.secondary,

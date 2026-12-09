@@ -47,8 +47,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
     final cached = _cacheService.getUser();
     if (cached != null) {
       final user = UserModel(
-        id: cached.id,
+        id: int.tryParse(cached.id) ?? 0,
         username: cached.username,
+        name: cached.username,
         email: cached.email,
         token: cached.token,
         role: cached.role,

@@ -57,7 +57,14 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
 
       // Load from repository
       final data = await _repository.getDashboardStats();
-      
+      if (data == null) {
+        state = state.copyWith(
+          isLoading: false,
+          error: 'Data dashboard kosong',
+        );
+        return;
+      }
+
       // Cache the result
       await _cacheService.setCache(
         _cacheKey,
