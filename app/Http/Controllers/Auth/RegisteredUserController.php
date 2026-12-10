@@ -39,8 +39,11 @@ class RegisteredUserController extends Controller
 
         $user = User::create([
             'name' => $request->name,
+            'username' => $this->uniqueUsername($request->input('username') ?: $request->email),
             'email' => $request->email,
             'password' => Hash::make($request->password),
+            'role' => 'kasir',
+            'is_active' => true,
         ]);
 
         event(new Registered($user));
@@ -48,5 +51,22 @@ class RegisteredUserController extends Controller
         Auth::login($user);
 
         return redirect(route('dashboard', absolute: false));
+    }
+
+    /**
+     * Build a unique, column-safe username from an email or suggested handle.
+     */
+    private function uniqueUsername(string $source): string
+    {
+        $base = preg_replace('/[^a-z0-9_.-]/', '', strtolower(explode('@', $source)[0])) ?: 'user';
+        $base = substr($base, 0, 40);
+        $candidate = $base;
+        $suffix = 1;
+
+        while (User::where('username', $candidate)->exists()) {
+            $candidate = $base.'_'.(++$suffix);
+        }
+
+        return $candidate;
     }
 }

@@ -5,13 +5,13 @@ namespace Tests\Feature;
 use App\Events\NotificationCreated;
 use App\Models\User;
 use App\Services\NotificationService;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 class RealtimeNotificationTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     public function test_notification_service_dispatches_broadcast_event_on_correct_channel(): void
     {
@@ -84,7 +84,14 @@ class RealtimeNotificationTest extends TestCase
     public function test_private_channel_authorization_and_test_endpoint(): void
     {
         Event::fake([NotificationCreated::class]);
-        config(['broadcasting.default' => 'reverb']);
+        // Channel authorization only needs the driver to exist; give it dummy
+        // credentials so the Pusher client can be constructed in CI.
+        config([
+            'broadcasting.default' => 'reverb',
+            'broadcasting.connections.reverb.key' => 'test-key',
+            'broadcasting.connections.reverb.secret' => 'test-secret',
+            'broadcasting.connections.reverb.app_id' => 'test-app',
+        ]);
         app(\Illuminate\Contracts\Broadcasting\Factory::class)->forgetDrivers();
         require base_path('routes/channels.php');
 
